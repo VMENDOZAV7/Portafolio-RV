@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coril · Portfolio Monitor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@400;500&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#07080b; --s1:#0d0f15; --s2:#12151e; --s3:#181c28;
+  --b1:#1a1f2e; --b2:#222840;
+  --gold:#c9a96e; --gold2:#e8d4a0; --gold3:rgba(201,169,110,.12);
+  --teal:#5fa898; --teal2:#8ecbbf; --teal3:rgba(95,168,152,.12);
+  --green:#3ecf8e; --green3:rgba(62,207,142,.12);
+  --red:#f16b6b; --red3:rgba(241,107,107,.12);
+  --blue:#5b8aee; --blue3:rgba(91,138,238,.12);
+  --tx1:#ecedf2; --tx2:#8a92a8; --tx3:#454d65;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tx1);font-family:'Geist',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* grain */
+body::after{content:'';position:fixed;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");pointer-events:none;z-index:999}
+
+/* ── API KEY MODAL ── */
+
+
+.btn-gold{width:100%;padding:13px;background:var(--gold);color:#07080b;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Geist',sans-serif;transition:opacity .2s}
+.btn-gold:hover{opacity:.85}
+
+
+/* ── HEADER ── */
+header{position:sticky;top:0;z-index:200;background:rgba(7,8,11,.88);backdrop-filter:blur(18px);border-bottom:1px solid var(--b1);height:58px;display:flex;align-items:center;padding:0 36px;gap:16px}
+.logo{font-family:'Instrument Serif',serif;font-size:18px;color:var(--gold);white-space:nowrap;margin-right:4px}
+.logo em{font-style:italic;color:var(--tx2);font-size:13px;margin-left:5px}
+.nav{display:flex;gap:2px;background:var(--s2);border:1px solid var(--b1);border-radius:10px;padding:3px;flex-shrink:0}
+.ntab{padding:6px 16px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--tx3);transition:all .2s;font-family:'Geist',sans-serif;white-space:nowrap}
+.ntab.on{background:var(--gold);color:#07080b;font-weight:600}
+.ntab:hover:not(.on){color:var(--tx1)}
+.spacer{flex:1}
+.csw-wrap{display:flex;gap:2px;background:var(--s2);border:1px solid var(--b1);border-radius:9px;padding:3px;flex-shrink:0}
+.csw{padding:5px 13px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:none;background:transparent;font-family:'Geist Mono',monospace;transition:all .2s;white-space:nowrap}
+.csw[data-c="ALL"]{color:var(--tx2)} .csw.on[data-c="ALL"]{background:var(--s3);color:var(--tx1)}
+.csw[data-c="USD"]{color:var(--gold)} .csw.on[data-c="USD"]{background:var(--gold3);color:var(--gold2)}
+.csw[data-c="PEN"]{color:var(--teal)} .csw.on[data-c="PEN"]{background:var(--teal3);color:var(--teal2)}
+.pstat{display:flex;align-items:center;gap:7px;font-family:'Geist Mono',monospace;font-size:10px;color:var(--tx3);white-space:nowrap;flex-shrink:0}
+.pdot{width:6px;height:6px;border-radius:50%;background:var(--tx3);transition:background .4s;flex-shrink:0}
+.pdot.spin{background:var(--gold);animation:blink 1.2s ease-in-out infinite}
+.pdot.ok{background:var(--green)}
+.pdot.err{background:var(--red)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+
+/* ── MAIN ── */
+main{padding:28px 36px;max-width:1700px;margin:0 auto}
+.view{display:none} .view.on{display:block}
+
+/* ── KPIs ── */
+.hero-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.hero-card{background:var(--s1);border:1px solid var(--b1);border-radius:18px;padding:28px 32px;position:relative;overflow:hidden}
+.hero-card::before{content:'';position:absolute;inset:0;border-radius:18px;opacity:.07;background:var(--hc,transparent)}
+.hero-label{font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px}
+.hero-val{font-family:'Instrument Serif',serif;font-size:42px;line-height:1;font-weight:400;color:var(--hcolor,var(--tx1));margin-bottom:6px}
+.hero-sub{font-size:12px;color:var(--tx3);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hero-badge{font-size:11px;padding:3px 8px;border-radius:6px;font-weight:600}
+.rent-strip{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.rent-card{background:var(--s1);border:1px solid var(--b1);border-radius:14px;padding:18px 22px;display:flex;align-items:center;gap:20px}
+.rent-label{font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.rent-val{font-family:'Geist Mono',monospace;font-size:22px;font-weight:700}
+.rent-bench{font-size:11px;color:var(--tx3);margin-top:3px}
+.rent-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1}
+.rent-m{text-align:center}
+.rent-m-label{font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:.07em}
+.rent-m-val{font-family:'Geist Mono',monospace;font-size:13px;font-weight:600;margin-top:2px}
+.rent-divider{width:1px;background:var(--b1);align-self:stretch}
+.krow{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:26px}
+.kpi{background:var(--s1);border:1px solid var(--b1);border-radius:16px;padding:21px 20px 17px;position:relative;overflow:hidden;transition:border-color .2s,transform .15s;cursor:default}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--kc,var(--gold)) 40%,var(--kc,var(--gold)) 60%,transparent);opacity:.5}
+.kpi:hover{transform:translateY(-2px);border-color:var(--kc,var(--gold))}
+.kl{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--tx3);margin-bottom:12px}
+.kv{font-family:'Instrument Serif',serif;font-size:30px;line-height:1;margin-bottom:6px;transition:color .3s}
+.ks{font-size:11px;color:var(--tx2)}
+.ktags{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.pill{font-family:'Geist Mono',monospace;font-size:10px;font-weight:500;padding:3px 8px;border-radius:5px;white-space:nowrap}
+.pg{background:var(--green3);color:var(--green)} .pr{background:var(--red3);color:var(--red)}
+.pa{background:var(--gold3);color:var(--gold)} .pt{background:var(--teal3);color:var(--teal)}
+.pb{background:var(--blue3);color:var(--blue)}
+
+/* ── CARDS ── */
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:16px;overflow:hidden}
+.ch{padding:15px 20px 13px;border-bottom:1px solid var(--b1);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ct{font-family:'Instrument Serif',serif;font-size:15px;color:var(--tx1)}
+.cs{font-size:11px;color:var(--tx3);margin-top:2px}
+.cb{padding:20px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.g3{display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:16px;margin-bottom:18px}
+.gfw{margin-bottom:18px}
+
+/* ── TABLE ── */
+.scroll{overflow-y:auto;max-height:520px}
+.scroll::-webkit-scrollbar{width:3px}
+.scroll::-webkit-scrollbar-thumb{background:var(--b1);border-radius:3px}
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--tx3);padding:11px 14px;text-align:left;border-bottom:1px solid var(--b1);white-space:nowrap;position:sticky;top:0;background:var(--s1);z-index:1}
+th.r{text-align:right}
+td{padding:10px 14px;font-size:13px;border-bottom:1px solid rgba(26,31,46,.5);vertical-align:middle}
+td.r{text-align:right;font-family:'Geist Mono',monospace;font-size:12px}
+tr:hover td{background:rgba(255,255,255,.018)}
+tr:last-child td{border-bottom:none}
+.tc{display:flex;align-items:center;gap:10px}
+.ico{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:'Geist Mono',monospace;font-size:8px;font-weight:600;flex-shrink:0;letter-spacing:-.02em}
+.tn{font-weight:600;font-size:13px}
+.ts{font-size:11px;color:var(--tx3);margin-top:1px}
+.bw{display:flex;align-items:center;gap:7px}
+.bar{height:4px;border-radius:2px;min-width:2px;max-width:120px}
+.tag-u{background:var(--gold3);color:var(--gold);font-family:'Geist Mono',monospace;font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px}
+.tag-p{background:var(--teal3);color:var(--teal);font-family:'Geist Mono',monospace;font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px}
+
+/* ── LEGEND ── */
+.dleg{display:flex;flex-direction:column;gap:6px;overflow-y:auto;max-height:230px}
+.dleg::-webkit-scrollbar{width:3px}
+.dleg::-webkit-scrollbar-thumb{background:var(--b1)}
+.li{display:flex;align-items:center;gap:8px;font-size:11px}
+.ld{width:7px;height:7px;border-radius:2px;flex-shrink:0}
+.ln{flex:1;color:var(--tx2)}
+.lv{font-family:'Geist Mono',monospace;font-size:11px}
+.lp{font-family:'Geist Mono',monospace;font-size:10px;color:var(--tx3);width:36px;text-align:right}
+
+/* ── SUMMARY BLOCKS ── */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sb{background:var(--s2);border-radius:10px;padding:14px 15px}
+.sbl{font-size:10px;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
+.sbv{font-family:'Instrument Serif',serif;font-size:21px}
+.sbs{font-family:'Geist Mono',monospace;font-size:11px;color:var(--tx3);margin-top:2px}
+
+/* ── SEARCH ── */
+.srch{background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:7px 12px;color:var(--tx1);font-size:13px;font-family:'Geist',sans-serif;outline:none;width:190px;transition:border-color .2s}
+.srch:focus{border-color:var(--gold)}
+.srch::placeholder{color:var(--tx3)}
+
+/* ── ANIMATIONS ── */
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.kpi{animation:up .45s ease both}
+.kpi:nth-child(1){animation-delay:.04s}.kpi:nth-child(2){animation-delay:.08s}
+.kpi:nth-child(3){animation-delay:.12s}.kpi:nth-child(4){animation-delay:.16s}
+.kpi:nth-child(5){animation-delay:.20s}
+.card{animation:up .45s ease both;animation-delay:.12s}
+
+/* ── PRICE TAG ── */
+.pc{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.pc-v{font-family:'Geist Mono',monospace;font-size:12px}
+.pc-c{font-family:'Geist Mono',monospace;font-size:10px}
+
+/* ── REFRESH BTN ── */
+.rbtn{background:var(--s2);border:1px solid var(--b1);color:var(--tx2);padding:5px 13px;border-radius:7px;font-size:12px;cursor:pointer;font-family:'Geist',sans-serif;transition:all .2s;white-space:nowrap}
+.rbtn:hover{color:var(--tx1);border-color:var(--b2)}
+.rbtn:disabled{opacity:.4;cursor:default}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1200px){.krow{grid-template-columns:repeat(3,1fr)}.g3{grid-template-columns:1fr 1fr}}
+@media(max-width:880px){header{padding:0 14px;flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:8px;gap:8px}main{padding:14px}.krow{grid-template-columns:1fr 1fr}.g2,.g3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+
+<!-- ══════════════ HEADER ══════════════ -->
+<header>
+  <div class="logo">Coril<em>Portfolio Monitor</em></div>
+  <nav class="nav">
+    <button class="ntab on"  onclick="goTab('resumen',this)">Resumen</button>
+    <button class="ntab"     onclick="goTab('posiciones',this)">Posiciones</button>
+    <button class="ntab"     onclick="goTab('cerradas',this)">Cerradas</button>
+    <button class="ntab"     onclick="goTab('dividendos',this)">Dividendos</button>
+    <button class="ntab"     onclick="goTab('metricas',this)" style="color:var(--gold)">Métricas CFA</button>
+  </nav>
+  <div class="spacer"></div>
+  <div class="csw-wrap">
+    <button class="csw on" data-c="ALL" onclick="setCur('ALL',this)">TOTAL</button>
+    <button class="csw"    data-c="USD" onclick="setCur('USD',this)">USD</button>
+    <button class="csw"    data-c="PEN" onclick="setCur('PEN',this)">PEN</button>
+  </div>
+  <div class="pstat">
+    <span class="pdot ok" id="pdot"></span>
+    <span id="pstatus">Precios al 18 Feb 2026 · hoja DATA</span>
+  </div>
+</header>
+
+<main>
+
+<!-- ════════════ RESUMEN ════════════ -->
+<div id="tab-resumen" class="view on">
+
+  <!-- ── HERO: AUM + P&L grandes ── -->
+  <div class="hero-row" id="heroRow"></div>
+
+  <!-- ── Franja rentabilidad ── -->
+  <div class="rent-strip" id="rentStrip"></div>
+
+  <div class="krow" id="krow"></div>
+  <div class="g3">
+    <div class="card">
+      <div class="ch"><div><div class="ct">Concentración del Portafolio</div><div class="cs" id="subConc">Top posiciones por costo</div></div></div>
+      <div class="cb" style="display:flex;gap:20px;align-items:flex-start">
+        <div style="width:195px;height:195px;flex-shrink:0"><canvas id="cDonut"></canvas></div>
+        <div class="dleg" id="lDonut" style="flex:1;padding-top:2px"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div><div class="ct">Split USD / PEN</div><div class="cs">Costo invertido open</div></div></div>
+      <div class="cb">
+        <div style="height:165px"><canvas id="cCurr"></canvas></div>
+        <div style="margin-top:14px;display:flex;flex-direction:column;gap:9px" id="currBars"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div><div class="ct">P&L Confirmado</div><div class="cs">Realizado + Dividendos cobrados</div></div></div>
+      <div class="cb">
+        <div style="height:155px"><canvas id="cWfall"></canvas></div>
+        <div class="sg" style="margin-top:13px" id="wblocks"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── AUM + P&L Evolution ── -->
+  <div class="gfw">
+    <div class="card" id="cardAum">
+      <div class="ch" style="flex-wrap:wrap;gap:10px">
+        <div>
+          <div class="ct">Evolución del Portafolio</div>
+          <div class="cs">AUM (costo neto) y P&L confirmado acumulado · Sep 2025 – Feb 2026</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <!-- Legend pills -->
+          <div style="display:flex;gap:14px;align-items:center">
+            <div style="display:flex;align-items:center;gap:6px">
+              <div style="width:22px;height:3px;background:var(--gold);border-radius:2px"></div>
+              <span style="font-size:11px;color:var(--tx2)">AUM</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <div style="width:22px;height:3px;background:var(--green);border-radius:2px;border-top:2px dashed var(--green)"></div>
+              <span style="font-size:11px;color:var(--tx2)">P&L Acumulado</span>
+            </div>
+          </div>
+          <!-- KPI mini badges -->
+          <div style="display:flex;gap:8px" id="aumBadges">
+            <div style="background:var(--gold3);border-radius:8px;padding:5px 10px">
+              <div style="font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em">AUM actual</div>
+              <div style="font-family:'Geist Mono',monospace;font-size:12px;color:var(--gold);font-weight:600" id="badgeAum">$4.85M</div>
+            </div>
+            <div style="background:var(--green3);border-radius:8px;padding:5px 10px">
+              <div style="font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em">P&L total</div>
+              <div style="font-family:'Geist Mono',monospace;font-size:12px;color:var(--green);font-weight:600" id="badgePnl">+$384K</div>
+            </div>
+            <div style="background:var(--blue3);border-radius:8px;padding:5px 10px">
+              <div style="font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em">No realizado</div>
+              <div style="font-family:'Geist Mono',monospace;font-size:12px;color:var(--blue);font-weight:600" id="badgeUnr">+$219K</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Chart area with two y-axes -->
+      <div class="cb" style="padding-bottom:10px">
+        <div style="position:relative;height:240px">
+          <canvas id="cAum"></canvas>
+        </div>
+        <!-- Monthly flow table below chart -->
+        <div style="margin-top:18px;overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:11px">
+            <thead>
+              <tr>
+                <th style="text-align:left;padding:6px 10px;color:var(--tx3);font-weight:600;letter-spacing:.07em;text-transform:uppercase;border-bottom:1px solid var(--b1)">Mes</th>
+                <th style="text-align:right;padding:6px 10px;color:var(--tx3);font-weight:600;letter-spacing:.07em;text-transform:uppercase;border-bottom:1px solid var(--b1)">Compras</th>
+                <th style="text-align:right;padding:6px 10px;color:var(--tx3);font-weight:600;letter-spacing:.07em;text-transform:uppercase;border-bottom:1px solid var(--b1)">Ventas</th>
+                <th style="text-align:right;padding:6px 10px;color:var(--tx3);font-weight:600;letter-spacing:.07em;text-transform:uppercase;border-bottom:1px solid var(--b1)">Flujo neto</th>
+                <th style="text-align:right;padding:6px 10px;color:var(--tx3);font-weight:600;letter-spacing:.07em;text-transform:uppercase;border-bottom:1px solid var(--b1)">AUM costo</th>
+                <th style="text-align:right;padding:6px 10px;color:var(--tx3);font-weight:600;letter-spacing:.07em;text-transform:uppercase;border-bottom:1px solid var(--b1)">P&L acum.</th>
+              </tr>
+            </thead>
+            <tbody id="aumFlowTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="gfw">
+    <div class="card">
+      <div class="ch"><div><div class="ct">Exposición por Categoría</div><div class="cs" id="subSector">Costo open · USD equiv</div></div></div>
+      <div class="cb"><canvas id="cSector" height="88"></canvas></div>
+    </div>
+  </div>
+
+  <div class="gfw">
+    <div class="card">
+      <div class="ch">
+        <div><div class="ct">P&L No Realizado por Posición</div><div class="cs" id="subUnr">Precio actual vs. costo WAC</div></div>
+      </div>
+      <div class="cb" id="unrWrap"><canvas id="cUnr" height="100"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ POSICIONES ════════════ -->
+<div id="tab-posiciones" class="view">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+    <div>
+      <div style="font-family:'Instrument Serif',serif;font-size:22px">Posiciones Abiertas</div>
+      <div style="font-size:12px;color:var(--tx3);margin-top:3px" id="subPos">39 instrumentos · WAC histórico</div>
+    </div>
+    <input class="srch" id="srch" placeholder="Buscar ticker..." oninput="renderPos()">
+  </div>
+  <div class="card">
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th>Instrumento</th><th>Moneda</th>
+          <th class="r">Qty</th><th class="r">WAC</th>
+          <th class="r">Precio Actual</th><th class="r">Costo Total</th>
+          <th class="r">Valor Actual</th><th class="r">P&L Unreal.</th>
+          <th class="r">P&L %</th><th class="r">Dividendos</th><th>Peso</th>
+        </tr></thead>
+        <tbody id="posBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ CERRADAS ════════════ -->
+<div id="tab-cerradas" class="view">
+  <div style="margin-bottom:16px">
+    <div style="font-family:'Instrument Serif',serif;font-size:22px">Posiciones Cerradas</div>
+    <div style="font-size:12px;color:var(--tx3);margin-top:3px" id="subClosed">12 operaciones</div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ch"><div class="ct">P&L por Operación (USD)</div></div>
+      <div class="cb"><canvas id="cClosed" height="220"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ct">Resumen Realizados</div></div>
+      <div class="cb"><div class="sg" id="closedBlocks"></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Instrumento</th><th>Moneda</th><th class="r">P&L Realizado</th><th>Relativo</th></tr></thead>
+        <tbody id="closedBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ DIVIDENDOS ════════════ -->
+<div id="tab-dividendos" class="view">
+  <div style="margin-bottom:16px">
+    <div style="font-family:'Instrument Serif',serif;font-size:22px">Dividendos Cobrados</div>
+    <div style="font-size:12px;color:var(--tx3);margin-top:3px" id="subDiv">Histórico acumulado</div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ch"><div class="ct">Por Instrumento</div></div>
+      <div class="cb"><canvas id="cDiv" height="220"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ct">Distribución</div></div>
+      <div class="cb">
+        <div style="height:185px"><canvas id="cDivD"></canvas></div>
+        <div class="dleg" id="lDiv" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Instrumento</th><th>Moneda</th><th class="r">Dividendos</th><th>% del total</th></tr></thead>
+        <tbody id="divBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ MÉTRICAS CFA ════════════ -->
+<div id="tab-metricas" class="view">
+  <div style="margin-bottom:20px">
+    <div style="font-family:'Instrument Serif',serif;font-size:22px">Métricas de Performance · Estándares CFA</div>
+    <div style="font-size:12px;color:var(--tx3);margin-top:4px">
+      Período: Sep 2025 – Feb 2026 · Benchmark USD: ACWI · Benchmark PEN: EPU · Rf: 5.15% anual (Fed Funds) · Retornos mensuales via Modified Dietz
+    </div>
+  </div>
+
+  <!-- ── Selector USD/PEN ── -->
+  <div style="display:flex;gap:8px;margin-bottom:20px;align-items:center">
+    <div style="display:flex;gap:2px;background:var(--s2);border:1px solid var(--b1);border-radius:10px;padding:3px">
+      <button id="mTab-usd" class="ntab on" style="font-size:12px" onclick="switchMetrics('usd',this)">Portafolio USD vs ACWI</button>
+      <button id="mTab-pen" class="ntab"    style="font-size:12px" onclick="switchMetrics('pen',this)">Portafolio PEN vs EPU</button>
+    </div>
+    <div style="font-size:11px;color:var(--tx3);margin-left:4px" id="mSubtitle">
+      iShares MSCI ACWI ETF · Mercados desarrollados + emergentes globales
+    </div>
+  </div>
+
+  <!-- ── KPIs de métricas ── -->
+  <div id="mKpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px"></div>
+
+  <!-- ── Gráficos ── -->
+  <div class="g2" style="margin-bottom:18px">
+    <!-- Retornos mensuales comparados -->
+    <div class="card">
+      <div class="ch">
+        <div><div class="ct" id="mChartTitle1">Retornos Mensuales: Portafolio vs ACWI</div>
+             <div class="cs">Retorno mensual (%) según período</div></div>
+      </div>
+      <div class="cb"><canvas id="cMReturns" height="200"></canvas></div>
+    </div>
+    <!-- Retorno acumulado normalizado (base 100) -->
+    <div class="card">
+      <div class="ch">
+        <div><div class="ct" id="mChartTitle2">Crecimiento Base 100</div>
+             <div class="cs">Inversión hipotética de $100 al inicio del período</div></div>
+      </div>
+      <div class="cb"><canvas id="cMCumul" height="200"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ── Tabla de métricas completa ── -->
+  <div class="g2" style="margin-bottom:18px">
+    <!-- Tabla de métricas de retorno y riesgo -->
+    <div class="card">
+      <div class="ch"><div class="ct">Retorno y Riesgo</div><div class="cs" id="mBench1">vs ACWI benchmark</div></div>
+      <div class="cb" style="padding:0">
+        <table>
+          <thead><tr>
+            <th>Métrica</th>
+            <th class="r">Portafolio</th>
+            <th class="r">Benchmark</th>
+            <th class="r">Δ</th>
+          </tr></thead>
+          <tbody id="mReturnTable"></tbody>
+        </table>
+      </div>
+    </div>
+    <!-- Tabla de métricas de riesgo ajustado -->
+    <div class="card">
+      <div class="ch"><div class="ct">Riesgo Ajustado y Gestión Activa</div><div class="cs" id="mBench2">Jensen Alpha · Information Ratio · Tracking Error</div></div>
+      <div class="cb" style="padding:0">
+        <table>
+          <thead><tr>
+            <th>Métrica</th>
+            <th class="r">Valor</th>
+            <th class="r">Interpretación</th>
+          </tr></thead>
+          <tbody id="mRiskTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Scatter: Retorno vs Riesgo ── -->
+  <div class="gfw">
+    <div class="card">
+      <div class="ch">
+        <div><div class="ct">Retornos Mensuales: Portafolio vs Benchmark</div>
+             <div class="cs" id="mScatterSub">Dispersión mensual · cada punto = un mes</div></div>
+      </div>
+      <div class="cb" style="height:260px"><canvas id="cMScatter"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ── Nota metodológica ── -->
+  <div style="background:var(--s2);border:1px solid var(--b1);border-radius:12px;padding:18px 20px;margin-top:4px">
+    <div style="font-size:11px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px">Notas Metodológicas</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;font-size:11px;color:var(--tx2);line-height:1.7">
+      <div><span style="color:var(--gold);font-weight:600">Retornos del Portafolio</span><br>
+        Calculados mediante <em>Modified Dietz</em> mensual. Los retornos reflejan el P&L realizado (ventas + dividendos cobrados) sobre el capital invertido promedio del período. No incluyen mark-to-market de posiciones abiertas sin precio disponible.</div>
+      <div><span style="color:var(--gold);font-weight:600">Benchmarks</span><br>
+        <strong>ACWI</strong> (iShares MSCI ACWI ETF): Índice de capitalización de mercado global — desarrollados + emergentes, ~2,900 valores. Precios de cierre de mes verificados.<br>
+        <strong>EPU</strong> (iShares MSCI Peru ETF): Proxy del mercado bursátil peruano BVL, concentrado en minería y financiero.</div>
+      <div><span style="color:var(--gold);font-weight:600">Métricas</span><br>
+        <strong>Sharpe:</strong> Exceso retorno / volatilidad · <strong>Sortino:</strong> Penaliza solo retornos negativos · <strong>Alpha Jensen:</strong> Exceso retorno vs CAPM · <strong>IR:</strong> Retorno activo / TE · <strong>Tracking Error:</strong> Desviación estándar del retorno activo · <strong>Beta:</strong> Sensibilidad al benchmark</div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+/* ══════════════════════════════════════════
+   DATA
+══════════════════════════════════════════ */
+const OPEN = [
+  {t:"BAP",q:843.0,w:295.6388,c:249223.51,cu:"USD",px:345.74,pxp:333.18,val:291458.82,d:0.0},
+  {t:"EEM",q:4425.0,w:54.1242,c:239499.39,cu:"USD",px:61.4887,pxp:60.87,val:272087.5,d:3377.43},
+  {t:"MINSURI1",q:153985.0,w:5.2049,c:801482.4,cu:"PEN",px:6.72,pxp:6.71,val:1034779.2,d:9992.69},
+  {t:"AUNA",q:38890.0,w:5.2535,c:204307.95,cu:"USD",px:4.94,pxp:4.96,val:192116.6,d:0.0},
+  {t:"CIB",q:2375.0,w:84.1,c:199737.5,cu:"USD",px:77.39,pxp:77.93,val:183801.25,d:0.0},
+  {t:"AMZN",q:978.0,w:204.15,c:199658.7,cu:"USD",px:205.78,pxp:201.15,val:201252.84,d:0.0},
+  {t:"TCHI",q:7312.0,w:24.8914,c:182005.6,cu:"USD",px:24.1,pxp:23.9327,val:176219.2,d:2423.96},
+  {t:"XLU",q:4123.0,w:43.582,c:179688.62,cu:"USD",px:45.785,pxp:46.38,val:188771.55,d:1483.09},
+  {t:"EZU",q:2391.0,w:62.629,c:149745.94,cu:"USD",px:68.35,pxp:67.88,val:163424.85,d:1458.65},
+  {t:"CQQQ",q:2722.0,w:55.0034,c:149719.37,cu:"USD",px:53.99,pxp:53.26,val:146960.78,d:764.66},
+  {t:"UNH",q:437.0,w:342.351,c:149607.39,cu:"USD",px:290.0,pxp:289.09,val:126730.0,d:965.77},
+  {t:"PLTR",q:1104.0,w:135.4901,c:149581.07,cu:"USD",px:139.02,pxp:133.02,val:153478.08,d:0.0},
+  {t:"EUFN",q:4135.0,w:33.7943,c:139739.28,cu:"USD",px:37.7,pxp:37.33,val:155889.5,d:2132.17},
+  {t:"JDOC",q:2352.0,w:58.2219,c:136937.91,cu:"USD",px:59.2194,pxp:59.2194,val:139284.03,d:768.15},
+  {t:"VOLCABC1",q:639144.0,w:0.7853,c:501906.64,cu:"PEN",px:0.78,pxp:0.78,val:498532.32,d:0.0},
+  {t:"INRETC1",q:5100.0,w:26.4324,c:134805.0,cu:"USD",px:28.05,pxp:28.15,val:143055.0,d:0.0},
+  {t:"XLI",q:810.0,w:160.2548,c:129806.4,cu:"USD",px:175.545,pxp:175.08,val:142191.45,d:610.9},
+  {t:"XLY",q:1104.0,w:117.4766,c:129694.13,cu:"USD",px:117.64,pxp:116.04,val:129874.56,d:408.43},
+  {t:"NIO",q:18368.0,w:5.6903,c:104519.95,cu:"USD",px:4.975,pxp:4.92,val:91380.8,d:0.0},
+  {t:"NFLX",q:1187.0,w:84.28,c:100040.36,cu:"USD",px:78.095,pxp:77.0,val:92698.76,d:0.0},
+  {t:"EWL",q:1645.0,w:60.702,c:99854.79,cu:"USD",px:64.3399,pxp:64.44,val:105839.14,d:0.0},
+  {t:"SMH",q:264.0,w:377.5699,c:99678.45,cu:"USD",px:415.98,pxp:407.51,val:109818.72,d:0.0},
+  {t:"QQQ",q:167.0,w:595.83,c:99503.61,cu:"USD",px:609.075,pxp:601.3,val:101715.53,d:0.0},
+  {t:"TQQQ",q:1815.0,w:54.77,c:99407.55,cu:"USD",px:50.18,pxp:48.35,val:91076.7,d:0.0},
+  {t:"FERREYC1",q:103492.0,w:3.3176,c:343347.3,cu:"PEN",px:4.16,pxp:4.15,val:430526.72,d:0.0},
+  {t:"KMB",q:802.0,w:114.2149,c:91600.34,cu:"USD",px:110.51,pxp:107.52,val:88629.02,d:0.0},
+  {t:"PFE",q:3195.0,w:25.0296,c:79969.58,cu:"USD",px:27.4027,pxp:27.37,val:87551.63,d:1373.85},
+  {t:"ICLN",q:4702.0,w:16.9899,c:79886.51,cu:"USD",px:19.0398,pxp:18.73,val:89525.14,d:602.8},
+  {t:"BIDU",q:628.0,w:127.1597,c:79856.3,cu:"USD",px:139.5593,pxp:137.33,val:87643.24,d:0.0},
+  {t:"DIS",q:752.0,w:106.14,c:79817.28,cu:"USD",px:107.185,pxp:105.44,val:80603.12,d:0.0},
+  {t:"TTWO",q:330.0,w:241.52,c:79701.6,cu:"USD",px:199.3,pxp:193.87,val:65769.0,d:0.0},
+  {t:"JAVA",q:1000.0,w:72.66,c:72660.0,cu:"USD",px:76.59,pxp:75.92,val:76590.0,d:295.9},
+  {t:"TAN",q:1019.0,w:49.0,c:49931.0,cu:"USD",px:60.57,pxp:59.87,val:61720.83,d:0.0},
+  {t:"PRU",q:483.0,w:103.3625,c:49924.09,cu:"USD",px:105.26,pxp:103.27,val:50840.58,d:652.05},
+  {t:"KKR",q:341.0,w:146.35,c:49905.35,cu:"USD",px:104.47,pxp:102.55,val:35624.27,d:63.09},
+  {t:"FDX",q:218.0,w:228.4,c:49791.2,cu:"USD",px:381.5,pxp:375.3,val:83167.0,d:0.0},
+  {t:"SIDERC1",q:74649.0,w:1.8605,c:138882.24,cu:"PEN",px:2.38,pxp:2.38,val:177664.62,d:0.0},
+  {t:"ORYGENC1",q:48829.0,w:2.4092,c:117639.6,cu:"PEN",px:3.17,pxp:3.0,val:154787.93,d:0.0},
+  {t:"CPACASC1",q:15000.0,w:6.92,c:103800.0,cu:"PEN",px:null,pxp:null,val:null,d:0.0}
+];
+const CLOSED = [
+  {t:"XPEV",q:2500.0,w:21.9574,pv:27.74,cu:"USD",pnl:14456.57,pnl_pct:0.2634},
+  {t:"EWP",q:1031.0,w:48.4071,pv:55.0301,cu:"USD",pnl:6828.32,pnl_pct:0.1368},
+  {t:"ITUB",q:5705.0,w:6.9883,pv:8.0701,cu:"USD",pnl:6171.67,pnl_pct:0.1548},
+  {t:"EWZ",q:5492.0,w:30.888,pv:34.5515,cu:"USD",pnl:20119.88,pnl_pct:0.1186},
+  {t:"BVN us Equity",q:4612.0,w:22.8101,pv:25.1113,cu:"USD",pnl:10613.1,pnl_pct:0.1009},
+  {t:"EWQ",q:1839.0,w:43.48,pv:45.96,cu:"USD",pnl:4560.78,pnl_pct:0.057},
+  {t:"PLTR",q:3540.0,w:166.3024,pv:177.248,cu:"USD",pnl:38747.34,pnl_pct:0.0658},
+  {t:"SPY",q:316.0,w:661.3636,pv:685.7918,cu:"USD",pnl:7719.29,pnl_pct:0.0369},
+  {t:"EWZS",q:6688.0,w:13.4116,pv:13.713,cu:"USD",pnl:2015.9,pnl_pct:0.0225},
+  {t:"QQQ",q:491.0,w:609.054,pv:621.2633,cu:"USD",pnl:5994.77,pnl_pct:0.02},
+  {t:"TQQQ",q:2929.0,w:51.1199,pv:53.51,cu:"USD",pnl:7000.6,pnl_pct:0.0468},
+  {t:"VOLCABC1 pe Equity",q:367490.0,w:0.4647,pv:0.5837,cu:"USD",pnl:43711.25,pnl_pct:0.2559}
+];
+const DIVS = [{"fecha": "2025-12-26", "t": "CQQQ", "m": 764.66, "cu": "USD"}, {"fecha": "2025-12-24", "t": "XLY", "m": 265.89, "cu": "USD"}, {"fecha": "2025-12-24", "t": "XLI", "m": 279.62, "cu": "USD"}, {"fecha": "2025-12-24", "t": "XLU", "m": 951.63, "cu": "USD"}, {"fecha": "2025-12-23", "t": "EZU", "m": 1458.65, "cu": "USD"}, {"fecha": "2025-12-23", "t": "EWQ", "m": 419.44, "cu": "USD"}, {"fecha": "2025-12-23", "t": "EWP", "m": 763.32, "cu": "USD"}, {"fecha": "2025-12-23", "t": "ICLN", "m": 602.8, "cu": "USD"}, {"fecha": "2025-12-23", "t": "EUFN", "m": 2132.17, "cu": "USD"}, {"fecha": "2025-12-23", "t": "TCHI", "m": 2423.96, "cu": "USD"}, {"fecha": "2025-12-23", "t": "EEM", "m": 3377.43, "cu": "USD"}, {"fecha": "2025-12-18", "t": "JAVA", "m": 295.9, "cu": "USD"}, {"fecha": "2025-12-18", "t": "JDOC", "m": 768.15, "cu": "USD"}, {"fecha": "2025-12-18", "t": "UNH", "m": 965.77, "cu": "USD"}, {"fecha": "2025-12-17", "t": "BVN", "m": 377.7, "cu": "USD"}, {"fecha": "2025-12-17", "t": "BVN", "m": 289.2, "cu": "USD"}, {"fecha": "2025-12-16", "t": "MINSURI1", "m": 9992.69, "cu": "USD"}, {"fecha": "2025-12-12", "t": "PRU", "m": 652.05, "cu": "USD"}, {"fecha": "2025-12-12", "t": "ITUB", "m": 18.77, "cu": "USD"}, {"fecha": "2025-12-02", "t": "KKR", "m": 63.09, "cu": "USD"}, {"fecha": "2025-12-01", "t": "PFE", "m": 1373.85, "cu": "USD"}, {"fecha": "2025-11-11", "t": "ITUB", "m": 18.66, "cu": "USD"}, {"fecha": "2025-09-30", "t": "XLI", "m": 331.27, "cu": "USD"}, {"fecha": "2025-09-30", "t": "XLU", "m": 531.46, "cu": "USD"}, {"fecha": "2025-09-24", "t": "XLY", "m": 142.54, "cu": "USD"}];
+const KPIS_DATA = {"nav_total": 4851975, "nav_usd": 4206789, "nav_pen": 2400091, "cost_total": 4629337, "unrealized": 222638, "unrealized_pct": 0.0481, "realized": 167939, "dividends": 29261, "total_pnl": 419838, "pnl1d": 52598};
+const SECTORS = {
+  'ETF Acciones':   ['EEM','XLU','EZU','EUFN','XLI','XLY','EWL','CQQQ'],
+  'ETF Tecnología': ['SMH','QQQ','TQQQ','ICLN','TAN'],
+  'Tecnología':     ['AMZN','PLTR','NFLX','NIO','BIDU','TCHI','TTWO','JAVA'],
+  'Finanzas':       ['BAP','CIB','PRU','KKR','JDOC','AUNA','INRETC1'],
+  'Consumo/Salud':  ['UNH','KMB','PFE','FDX','DIS'],
+  'BVL Perú':       ['MINSURI1','VOLCABC1','FERREYNC1','SIDERC1','ORYGENC1','CPACASC1'],
+};
+
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let CUR = 'ALL';
+let PEN_RATE = 3.72;
+let loaded = false;
+const CHARTS = {};
+
+// ── Precios extraídos de hoja DATA (último cierre disponible: Feb 18 2026) ──
+const PRICES = {"FDX": 381.5, "MINSURI1": 6.72, "SIDERC1": 2.38, "ORYGENC1": 3.17, "XPEV": 17.89, "FERREYC1": 4.16, "TAN": 60.57, "ITUB": 9.1399, "EWP": 56.94, "EEM": 61.4887, "BAP": 345.74, "EUFN": 37.7, "EWZ": 38.2199, "ICLN": 19.0398, "PFE": 27.4027, "BVN": 38.73, "XLI": 175.545, "EZU": 68.35, "BIDU": 139.5593, "XLU": 45.785, "PLTR": 139.02, "EWL": 64.3399, "EWQ": 47.2, "SMH": 415.98, "VOLCABC1": 0.78, "INRETC1": 28.05, "JAVA": 76.59, "SPY": 688.345, "JDOC": 59.2194, "EWZS": 15.1966, "QQQ": 609.075, "PRU": 105.26, "DIS": 107.185, "XLY": 117.64, "AMZN": 205.78, "TQQQ": 50.18, "TCHI": 24.1, "CQQQ": 53.99, "AUNA": 4.94, "KMB": 110.51, "CIB": 77.39, "NFLX": 78.095, "NIO": 4.975, "UNH": 290.0, "TTWO": 199.3, "KKR": 104.47};
+// Precios cierre anterior (Feb 17 2026) para calcular P&L 1d
+const PRICES_PREV = {"FDX": 375.3, "MINSURI1": 6.71, "SIDERC1": 2.38, "ORYGENC1": 3.0, "XPEV": 17.84, "FERREYC1": 4.15, "TAN": 59.87, "ITUB": 9.17, "EWP": 56.5, "EEM": 60.87, "BAP": 333.18, "EUFN": 37.33, "EWZ": 37.74, "ICLN": 18.73, "PFE": 27.37, "BVN": 37.34, "XLI": 175.08, "EZU": 67.88, "BIDU": 137.33, "XLU": 46.38, "PLTR": 133.02, "EWL": 64.44, "EWQ": 47.05, "SMH": 407.51, "VOLCABC1": 0.78, "INRETC1": 28.15, "JAVA": 75.92, "SPY": 682.85, "JDOC": 59.2194, "EWZS": 14.94, "QQQ": 601.3, "PRU": 103.27, "DIS": 105.44, "XLY": 116.04, "AMZN": 201.15, "TQQQ": 48.35, "TCHI": 23.9327, "CQQQ": 53.26, "AUNA": 4.96, "KMB": 107.52, "CIB": 77.93, "NFLX": 77.0, "NIO": 4.92, "UNH": 289.09, "TTWO": 193.87, "KKR": 102.55};
+
+const PAL = ['#c9a96e','#5fa898','#5b8aee','#e0794e','#a87ec8',
+             '#56b2d8','#d8c156','#78c87e','#d47b8f','#8fd4c8',
+             '#d4a07b','#7b8fd4','#c87d9e','#9ed47b','#e8d4a0',
+             '#9dd4c4','#f4a261','#e76f51','#2a9d8f','#264653'];
+const col = i => PAL[i%PAL.length];
+const alp = (h,a) => { const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16); return `rgba(${r},${g},${b},${a})` };
+
+const fN  = v => Math.abs(v).toLocaleString('en',{maximumFractionDigits:0});
+const fN2 = v => Math.abs(v).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fD  = (v,d=4) => v.toLocaleString('en',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fPct= v => (v>=0?'+':'')+v.toFixed(2)+'%';
+const sgn = v => v>=0?'+':'-';
+const fU  = v => `${sgn(v)}$${fN(v)}`;
+const fP  = v => `${sgn(v)}S/${fN(v)}`;
+const fM  = (v,cu) => cu==='USD'?fU(v):fP(v);
+const cv  = v => v>=0?'var(--green)':'var(--red)';
+const toU = p => p.cu==='USD'?p.c:p.c/PEN_RATE;
+
+/* ══════════════════════════════════════════
+   STATUS BAR
+══════════════════════════════════════════ */
+function setStatus(s,msg){
+  document.getElementById('pdot').className='pdot '+s;
+  document.getElementById('pstatus').textContent=msg;
+}
+
+/* ══════════════════════════════════════════
+   PRICE HELPERS — usa PRICES estáticos de hoja DATA
+══════════════════════════════════════════ */
+function getPx(p){
+  const px = PRICES[p.t];
+  return (px != null && px > 0) ? px : p.px;  // fallback al precio embebido en OPEN
+}
+function getPxPrev(p){
+  const px = PRICES_PREV[p.t];
+  return (px != null && px > 0) ? px : getPx(p);
+}
+function getPnL(p){ return getPx(p)*p.q - p.c; }
+function getVal(p){ return getPx(p)*p.q; }
+function pnlU(p){   const pnl=getPnL(p); return p.cu==='USD'?pnl:pnl/PEN_RATE; }
+function pnl1dU(p){ const d=(getPx(p)-getPxPrev(p))*p.q; return p.cu==='USD'?d:d/PEN_RATE; }
+
+
+
+/* ══════════════════════════════════════════
+   CURRENCY SWITCH
+══════════════════════════════════════════ */
+function setCur(c,btn){
+  CUR=c;
+  document.querySelectorAll('.csw').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  renderAll();
+}
+const pool = () => CUR==='ALL'?OPEN:OPEN.filter(p=>p.cu===CUR);
+
+/* ══════════════════════════════════════════
+   RENDER ALL
+══════════════════════════════════════════ */
+function renderAll(){
+  buildKPIs();
+  const activeEl = document.querySelector('.view.on');
+  const active = activeEl ? activeEl.id : 'tab-resumen';
+  if(active==='tab-resumen')    buildResumen();
+  if(active==='tab-posiciones') renderPos();
+  if(active==='tab-cerradas')   buildCerradas();
+  if(active==='tab-dividendos') buildDivs();
+  if(active==='tab-metricas')   renderMetrics();
+}
+
+/* ══════════════════════════════════════════
+   KPIs
+══════════════════════════════════════════ */
+function buildKPIs(){
+  const P = pool();
+  const K = KPIS_DATA;
+  const latest_date = '18 Feb 2026';
+  let kInv, kInvSub, kInvTags='';
+  if(CUR==='ALL'){
+    const inv_usd = OPEN.filter(p=>p.cu==='USD').reduce((s,p)=>s+p.c,0);
+    const inv_pen = OPEN.filter(p=>p.cu==='PEN').reduce((s,p)=>s+p.c,0);
+    kInv    = `$${(K.cost_total/1e6).toFixed(2)}M`;
+    kInvSub = `USD equiv · ${OPEN.length} posiciones`;
+    kInvTags= `<span class="pill pa">$${fN(inv_usd)} USD</span><span class="pill pt">S/${fN(inv_pen)} PEN</span>`;
+  } else if(CUR==='USD'){
+    const usd = OPEN.filter(p=>p.cu==='USD');
+    kInv    = `$${(usd.reduce((s,p)=>s+p.c,0)/1e6).toFixed(2)}M`;
+    kInvSub = `${usd.length} posiciones NYSE/NASDAQ`;
+  } else {
+    const pen = OPEN.filter(p=>p.cu==='PEN');
+    kInv    = `S/${(pen.reduce((s,p)=>s+p.c,0)/1e3).toFixed(0)}K`;
+    kInvSub = `${pen.length} posiciones BVL`;
+  }
+
+  // 2. P&L No Realizado (usando precios DATA)
+  const unrPool = CUR==='ALL' ? OPEN : CUR==='USD' ? OPEN.filter(p=>p.cu==='USD') : OPEN.filter(p=>p.cu==='PEN');
+  const unrTotal = unrPool.reduce((s,p)=>{
+    const pnl = getPnL(p);
+    return s + (p.cu==='PEN' ? pnl/PEN_RATE : pnl);
+  },0);
+  const unrCost = unrPool.reduce((s,p)=>s+(p.cu==='PEN'?p.c/PEN_RATE:p.c),0);
+  const unrPct  = unrCost>0?(unrTotal/unrCost)*100:0;
+  const kUnrC   = cv(unrTotal);
+  const kUnr    = CUR==='PEN' ? fP(unrTotal*PEN_RATE) : fU(unrTotal);
+  const kUnrSub = `${fPct(unrPct)} vs. costo WAC · ${latest_date}`;
+  const kUnrTag = `<span class="pill ${unrTotal>=0?'pg':'pr'}">${fPct(unrPct)}</span>`;
+
+  // 3. P&L 1 día
+  const pnl1d = CUR==='PEN'
+    ? OPEN.filter(p=>p.cu==='PEN').reduce((s,p)=>{const d=(p.px-p.pxp)*p.q;return s+d;},0)
+    : CUR==='USD'
+    ? OPEN.filter(p=>p.cu==='USD').reduce((s,p)=>{const d=(p.px-p.pxp)*p.q;return s+d;},0)
+    : OPEN.reduce((s,p)=>{const d=(p.px-p.pxp)*p.q;return s+(p.cu==='PEN'?d/PEN_RATE:d);},0);
+  const k1dC   = cv(pnl1d);
+  const k1d    = CUR==='PEN' ? fP(pnl1d) : fU(pnl1d);
+  const k1dSub = `vs. cierre anterior · Feb 17`;
+  const k1dTag = `<span class="pill ${pnl1d>=0?'pg':'pr'}">${pnl1d>=0?'▲':'▼'} día</span>`;
+
+  // 4. Realizado
+  const rUSD = CLOSED.filter(p=>p.cu==='USD').reduce((s,p)=>s+p.pnl,0);
+  const rPEN = CLOSED.filter(p=>p.cu==='PEN').reduce((s,p)=>s+p.pnl,0);
+  let kR,kRsub,kRtag;
+  if(CUR==='PEN'){kR=fP(rPEN);kRsub='Posiciones cerradas BVL';kRtag=`<span class="pill pg">${fP(rPEN)}</span>`;}
+  else if(CUR==='USD'){kR=fU(rUSD);kRsub='11 posiciones cerradas USD';kRtag=`<span class="pill pg">${fU(rUSD)}</span>`;}
+  else{kR=fU(rUSD+rPEN/PEN_RATE);kRsub='12 posiciones cerradas';kRtag=`<span class="pill pg">+S/${fN(rPEN)} PEN</span>`;}
+
+  // 5. Dividendos
+  const dv    = P.reduce((s,p)=>s+p.d,0);
+  const dvSym = CUR==='PEN'?'S/':'$';
+  const dvCnt = P.filter(p=>p.d>0).length;
+
+  document.getElementById('krow').innerHTML = `
+    <div class="kpi" style="--kc:var(--tx3)">
+      <div class="kl">Total Invertido (Open)</div>
+      <div class="kv">${kInv}</div>
+      <div class="ks">${kInvSub}</div>
+      <div class="ktags">${kInvTags}</div>
+    </div>
+    <div class="kpi" style="--kc:${kUnrC}">
+      <div class="kl">P&L No Realizado</div>
+      <div class="kv" style="color:${kUnrC}">${kUnr}</div>
+      <div class="ks">${kUnrSub}</div>
+      <div class="ktags">${kUnrTag}</div>
+    </div>
+    <div class="kpi" style="--kc:${k1dC}">
+      <div class="kl">P&L Hoy</div>
+      <div class="kv" style="color:${k1dC}">${k1d}</div>
+      <div class="ks">${k1dSub}</div>
+      <div class="ktags">${k1dTag}</div>
+    </div>
+    <div class="kpi" style="--kc:var(--green)">
+      <div class="kl">P&L Realizado</div>
+      <div class="kv" style="color:var(--green)">${kR}</div>
+      <div class="ks">${kRsub}</div>
+      <div class="ktags">${kRtag}</div>
+    </div>
+    <div class="kpi" style="--kc:var(--green)">
+      <div class="kl">Dividendos Cobrados</div>
+      <div class="kv" style="color:var(--green)">${dvSym}${fN(dv)}</div>
+      <div class="ks">${dvCnt} instrumentos · acumulado</div>
+      <div class="ktags"><span class="pill pg">Income</span></div>
+    </div>`;
+}
+
+/* ══════════════════════════════════════════
+   RESUMEN
+══════════════════════════════════════════ */
+function dc(id){ if(CHARTS[id]){CHARTS[id].destroy();delete CHARTS[id];} }
+function mk(id,cfg){ dc(id); CHARTS[id]=new Chart(document.getElementById(id),cfg); }
+
+function buildResumen(){
+  const P = pool();
+  const sym = CUR==='PEN'?'S/':'$';
+  const valFn = p => CUR==='ALL'?toU(p):p.c;
+  const total = P.reduce((s,p)=>s+valFn(p),0);
+  const K = KPIS_DATA;
+
+  // ── HERO ROW — AUM, Realizado, No Realizado ──────────────────
+  const nav_disp = CUR==='PEN'
+    ? {val:`S/${(K.nav_pen/1e6).toFixed(2)}M`, sub:`${(K.nav_pen/PEN_RATE/K.nav_total*100).toFixed(0)}% del portafolio total`}
+    : CUR==='USD'
+    ? {val:`$${(K.nav_usd/1e6).toFixed(2)}M`, sub:`${(K.nav_usd/K.nav_total*100).toFixed(0)}% del portafolio total`}
+    : {val:`$${(K.nav_total/1e6).toFixed(2)}M`, sub:`USD $${(K.nav_usd/1e6).toFixed(2)}M + PEN S/${(K.nav_pen/1e6).toFixed(2)}M`};
+
+  const unr_usd = OPEN.reduce((s,p)=>{ const pnl=getPnL(p); return s+(p.cu==='PEN'?pnl/PEN_RATE:pnl); },0);
+  const unr_pen = OPEN.filter(p=>p.cu==='PEN').reduce((s,p)=>s+getPnL(p),0);
+  const unr_disp = CUR==='PEN'
+    ? {val:`${unr_pen>=0?'+':''}S/${fN(Math.abs(unr_pen))}`, pct: unr_pen/OPEN.filter(p=>p.cu==='PEN').reduce((s,p)=>s+p.c,0)}
+    : CUR==='USD'
+    ? {val:`${unr_usd>=0?'+':'-'}$${fN(Math.abs(OPEN.filter(p=>p.cu==='USD').reduce((s,p)=>s+getPnL(p),0)))}`,
+       pct: OPEN.filter(p=>p.cu==='USD').reduce((s,p)=>s+getPnL(p),0)/OPEN.filter(p=>p.cu==='USD').reduce((s,p)=>s+p.c,0)}
+    : {val:`${unr_usd>=0?'+':'-'}$${fN(Math.abs(unr_usd))}`, pct: unr_usd/K.cost_total};
+
+  const rlz_usd = CLOSED.filter(p=>p.cu==='USD').reduce((s,p)=>s+p.pnl,0);
+  const rlz_pen = CLOSED.filter(p=>p.cu==='PEN').reduce((s,p)=>s+p.pnl,0);
+  const rlz_disp = CUR==='PEN'
+    ? {val:`+S/${fN(rlz_pen)}`, sub:`${CLOSED.filter(p=>p.cu==='PEN').length} posición cerrada`}
+    : CUR==='USD'
+    ? {val:`+$${fN(rlz_usd)}`, sub:`${CLOSED.filter(p=>p.cu==='USD').length} posiciones cerradas`}
+    : {val:`+$${fN(rlz_usd+rlz_pen/PEN_RATE)}`, sub:`+S/${fN(rlz_pen)} PEN · ${CLOSED.length} ops`};
+
+  const unr_c = unr_usd>=0?'var(--green)':'var(--red)';
+  const unr_pct_str = `${(unr_disp.pct*100)>=0?'+':''}${(unr_disp.pct*100).toFixed(1)}%`;
+
+  document.getElementById('heroRow').innerHTML = `
+    <div class="hero-card" style="--hcolor:var(--gold);border-color:rgba(201,169,110,.3)">
+      <div class="hero-label">AUM · Valor de Mercado</div>
+      <div class="hero-val">${nav_disp.val}</div>
+      <div class="hero-sub">
+        <span style="color:var(--tx3)">${nav_disp.sub}</span>
+        <span class="hero-badge" style="background:rgba(201,169,110,.12);color:var(--gold)">18 Feb 2026</span>
+      </div>
+    </div>
+    <div class="hero-card" style="--hcolor:${unr_c};border-color:${unr_usd>=0?'rgba(62,207,142,.25)':'rgba(241,107,107,.25)'}">
+      <div class="hero-label">P&L No Realizado</div>
+      <div class="hero-val" style="color:${unr_c}">${unr_disp.val}</div>
+      <div class="hero-sub">
+        <span class="hero-badge" style="background:${unr_usd>=0?'rgba(62,207,142,.12)':'rgba(241,107,107,.12)'};color:${unr_c}">${unr_pct_str} vs WAC</span>
+        <span style="color:var(--tx3)">precios cierre ${nav_disp.val.includes('$')?'NYSE/NASDAQ':'BVL'} 18 Feb</span>
+      </div>
+    </div>
+    <div class="hero-card" style="--hcolor:var(--green);border-color:rgba(62,207,142,.25)">
+      <div class="hero-label">P&L Realizado + Dividendos</div>
+      <div class="hero-val" style="color:var(--green)">${rlz_disp.val}</div>
+      <div class="hero-sub">
+        <span class="hero-badge" style="background:rgba(62,207,142,.12);color:var(--green)">+$${fN(K.dividends)} dividendos</span>
+        <span style="color:var(--tx3)">${rlz_disp.sub}</span>
+      </div>
+    </div>`;
+
+  // ── FRANJA RENTABILIDAD ─────────────────────────────────────
+  const M_USD = CFA.metrics_usd;
+  const M_PEN = CFA.metrics_pen;
+  const fPct2 = (v,sign=true) => v==null?'—':`${sign&&v>=0?'+':''}${(v*100).toFixed(2)}%`;
+  const fN3   = (v,d=3) => v==null?'—':`${v>=0?'+':''}${v.toFixed(d)}`;
+
+  document.getElementById('rentStrip').innerHTML = `
+    <div class="rent-card">
+      <div style="min-width:110px">
+        <div class="rent-label">Portafolio USD</div>
+        <div class="rent-val" style="color:${M_USD.hpr_p>=0?'var(--green)':'var(--red)'}">${fPct2(M_USD.hpr_p)}</div>
+        <div class="rent-bench">HPR Sep–Feb · vs ACWI ${fPct2(M_USD.hpr_b)}</div>
+        <div style="margin-top:6px;font-size:10px;color:var(--tx3)">Anualizado: <span style="color:var(--tx1);font-weight:600">${fPct2(M_USD.ann_p)}</span></div>
+      </div>
+      <div class="rent-divider"></div>
+      <div class="rent-metrics">
+        <div class="rent-m">
+          <div class="rent-m-label">Sharpe</div>
+          <div class="rent-m-val" style="color:${M_USD.sharpe_p>1?'var(--green)':'var(--tx2)'}">${fN3(M_USD.sharpe_p)}</div>
+        </div>
+        <div class="rent-m">
+          <div class="rent-m-label">Alpha</div>
+          <div class="rent-m-val" style="color:${M_USD.alpha>=0?'var(--green)':'var(--red)'}">${fPct2(M_USD.alpha)}</div>
+        </div>
+        <div class="rent-m">
+          <div class="rent-m-label">Beta</div>
+          <div class="rent-m-val" style="color:var(--tx2)">${fN3(M_USD.beta)}</div>
+        </div>
+        <div class="rent-m">
+          <div class="rent-m-label">Volatil.</div>
+          <div class="rent-m-val" style="color:var(--tx2)">${fPct2(M_USD.vol_p,false)}</div>
+        </div>
+        <div class="rent-m">
+          <div class="rent-m-label">Sortino</div>
+          <div class="rent-m-val" style="color:var(--tx2)">${fN3(M_USD.sortino,1)}</div>
+        </div>
+        <div class="rent-m">
+          <div class="rent-m-label">vs ACWI</div>
+          <div class="rent-m-val" style="color:${M_USD.hpr_p>=M_USD.hpr_b?'var(--green)':'var(--red)'}">${M_USD.hpr_p>=M_USD.hpr_b?'▲ Sup.':'▼ Inf.'}</div>
+        </div>
+      </div>
+    </div>
+    <div class="rent-card">
+      <div style="min-width:110px">
+        <div class="rent-label">Portafolio PEN</div>
+        <div class="rent-val" style="color:${M_PEN.hpr_p>=0?'var(--green)':'var(--red)'}">${fPct2(M_PEN.hpr_p)}</div>
+        <div class="rent-bench">HPR Sep–Feb · vs EPU ${fPct2(M_PEN.hpr_b)}</div>
+        <div style="margin-top:6px;font-size:10px;color:var(--tx3)">Anualizado: <span style="color:var(--tx1);font-weight:600">${fPct2(M_PEN.ann_p)}</span></div>
+      </div>
+      <div class="rent-divider"></div>
+      <div class="rent-metrics">
+        <div class="rent-m">
+          <div class="rent-m-label">Sharpe</div>
+          <div class="rent-m-val" style="color:${M_PEN.sharpe_p>1?'var(--green)':'var(--tx2)'}">${fN3(M_PEN.sharpe_p)}</div>
+        </div>
+        <div class="rent-m">
+          <div class="rent-m-label">Alpha</div>
+          <div class="rent-m-val" style="color:${M_PEN.alpha>=0?'var(--green)':'var(--red)'}">${fPct2(M_PEN.alpha)}</div>
+        </div>
+        <div class="rent-m">
+          <div class="rent-m-label">Beta</div>
+          <div class="rent-m-val" style="color:var(--tx2)">${fN3(M_PEN.beta)}</div>
+        </div>
+        <div class="rent-m">
+          <div class="rent-m-label">Volatil.</div>
+          <div class="rent-m-val" style="color:var(--tx2)">${fPct2(M_PEN.vol_p,false)}</div>
+        </div>
+        <div class="rent-m">
+          <div class="rent-m-label">Sortino</div>
+          <div class="rent-m-val" style="color:var(--tx2)">${fN3(M_PEN.sortino,1)}</div>
+        </div>
+        <div class="rent-m">
+          <div class="rent-m-label">vs EPU</div>
+          <div class="rent-m-val" style="color:${M_PEN.hpr_p>=M_PEN.hpr_b?'var(--green)':'var(--red)'}">${M_PEN.hpr_p>=M_PEN.hpr_b?'▲ Sup.':'▼ Inf.'}</div>
+        </div>
+      </div>
+    </div>`;
+
+  // ── AUM Evolution (built once) ──────────────────────────────
+  buildAumChart();
+
+  // ── Donut ─────────────────────────────
+  const sorted = [...P].sort((a,b)=>valFn(b)-valFn(a));
+  const top = sorted.slice(0,10);
+  const rest = sorted.slice(10).reduce((s,p)=>s+valFn(p),0);
+  const dL = [...top.map(p=>p.t), ...(rest>0?['Resto']:[])];
+  const dD = [...top.map(p=>valFn(p)), ...(rest>0?[rest]:[])];
+  const dC = PAL.slice(0,dL.length);
+  document.getElementById('subConc').textContent =
+    `Top posiciones · ${CUR==='ALL'?'USD equiv':CUR}`;
+  mk('cDonut',{type:'doughnut',
+    data:{labels:dL,datasets:[{data:dD,backgroundColor:dC,borderColor:'#07080b',borderWidth:2,hoverOffset:7}]},
+    options:{cutout:'70%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fPct(c.raw/total*100)} · ${sym}${fN(c.raw)}`}}}}
+  });
+  document.getElementById('lDonut').innerHTML = dL.map((l,i)=>`
+    <div class="li"><div class="ld" style="background:${dC[i]}"></div>
+    <div class="ln">${l}</div><div class="lv">${sym}${(dD[i]/1000).toFixed(0)}K</div>
+    <div class="lp">${(dD[i]/total*100).toFixed(1)}%</div></div>`).join('');
+
+  // ── Currency donut ─────────────────────
+  const uT=OPEN.filter(p=>p.cu==='USD').reduce((s,p)=>s+toU(p),0);
+  const pT=OPEN.filter(p=>p.cu==='PEN').reduce((s,p)=>s+toU(p),0);
+  mk('cCurr',{type:'doughnut',
+    data:{labels:['USD','PEN'],datasets:[{data:[uT,pT],backgroundColor:['#c9a96e','#5fa898'],borderColor:'#07080b',borderWidth:2}]},
+    options:{cutout:'62%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fPct(c.raw/(uT+pT)*100)}`}}}}
+  });
+  document.getElementById('currBars').innerHTML=`
+    <div class="bw"><span style="width:40px;font-size:11px;color:var(--tx3)">USD</span>
+      <div class="bar" style="width:${Math.round(uT/(uT+pT)*130)}px;background:var(--gold)"></div>
+      <span style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--gold)">${(uT/(uT+pT)*100).toFixed(0)}%</span></div>
+    <div class="bw"><span style="width:40px;font-size:11px;color:var(--tx3)">PEN</span>
+      <div class="bar" style="width:${Math.round(pT/(uT+pT)*130)}px;background:var(--teal)"></div>
+      <span style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--teal)">${(pT/(uT+pT)*100).toFixed(0)}%</span></div>`;
+
+  // ── Waterfall ─────────────────────────
+  const rUSD=CLOSED.filter(p=>p.cu==='USD').reduce((s,p)=>s+p.pnl,0);
+  const rPEN=43711.47/PEN_RATE;
+  const dT=OPEN.reduce((s,p)=>s+p.d,0);
+  let wL,wD;
+  if(CUR==='PEN'){wL=['Real. PEN','Dividendos'];wD=[43711.47,OPEN.filter(p=>p.cu==='PEN').reduce((s,p)=>s+p.d,0)];}
+  else if(CUR==='USD'){wL=['Real. USD','Dividendos','Total'];wD=[rUSD,dT,rUSD+dT];}
+  else{wL=['Real. USD','Divid.','Real. PEN','Total'];wD=[rUSD,dT,rPEN,rUSD+dT+rPEN];}
+  mk('cWfall',{type:'bar',
+    data:{labels:wL,datasets:[{data:wD,backgroundColor:['#3ecf8e','#c9a96e','#5fa898','#5b8aee'].slice(0,wD.length),borderRadius:7,borderSkipped:false}]},
+    options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` $${fN(c.raw)}`}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{grid:{color:'#1a1f2e'},ticks:{callback:v=>'$'+Math.round(v/1000)+'K',font:{size:10}}}}}
+  });
+  // wfall blocks
+  const makeBlocks = (items) => items.map(({l,v,c})=>`<div class="sb"><div class="sbl">${l}</div><div class="sbv" style="color:${c}">${v}</div></div>`).join('');
+  document.getElementById('wblocks').innerHTML = CUR==='PEN'
+    ? makeBlocks([{l:'Realizado',v:fP(43711.47),c:'var(--green)'},{l:'Dividendos',v:`S/${fN(OPEN.filter(p=>p.cu==='PEN').reduce((s,p)=>s+p.d,0))}`,c:'var(--gold)'}])
+    : makeBlocks([{l:'Real. USD',v:fU(rUSD),c:'var(--green)'},{l:'Dividendos',v:fU(dT),c:'var(--gold)'},{l:CUR==='USD'?'Total':'Real. PEN',v:CUR==='USD'?fU(rUSD+dT):'+S/43,711',c:'var(--green)'},{l:'Total equiv',v:fU(rUSD+dT+rPEN),c:'var(--green)'}]);
+
+  // ── Sector ─────────────────────────────
+  document.getElementById('subSector').textContent=`Costo open · ${CUR==='ALL'?'USD equiv':CUR}`;
+  const sTot=Object.entries(SECTORS).map(([n,ts])=>({n,v:P.filter(p=>ts.includes(p.t)).reduce((s,p)=>s+valFn(p),0)})).filter(s=>s.v>0).sort((a,b)=>b.v-a.v);
+  mk('cSector',{type:'bar',
+    data:{labels:sTot.map(s=>s.n),datasets:[{data:sTot.map(s=>s.v),backgroundColor:sTot.map((_,i)=>col(i)),borderRadius:6,borderSkipped:false}]},
+    options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${sym}${fN(c.raw)} · ${fPct(c.raw/total*100)}`}}},
+      scales:{x:{grid:{color:'#1a1f2e'},ticks:{callback:v=>'$'+Math.round(v/1000)+'K',font:{size:10}}},y:{grid:{display:false},ticks:{font:{size:11}}}}}
+  });
+
+  // ── Unrealized bar ─────────────────────
+  document.getElementById('subUnr').textContent =
+    `Precio actual vs. WAC · ${CUR==='ALL'?'USD equiv':CUR} · top 20`;
+  const unrPool = CUR==='PEN' ? P : CUR==='USD' ? P.filter(p=>p.cu==='USD') : P;
+  const unrData = unrPool
+    .map(p=>({t:p.t,pnl:CUR==='ALL'?pnlU(p):getPnL(p),cost:CUR==='ALL'?toU(p):p.c}))
+    .filter(p=>p.pnl!==null).sort((a,b)=>Math.abs(b.pnl)-Math.abs(a.pnl)).slice(0,20);
+
+  const wrap = document.getElementById('unrWrap');
+  if(unrData.length>0){
+    wrap.innerHTML='<canvas id="cUnr" height="100"></canvas>';
+    mk('cUnr',{type:'bar',
+      data:{labels:unrData.map(p=>p.t),
+        datasets:[{data:unrData.map(p=>p.pnl),
+          backgroundColor:unrData.map(p=>p.pnl>=0?'rgba(62,207,142,.78)':'rgba(241,107,107,.78)'),
+          borderRadius:5,borderSkipped:false}]},
+      options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const d=unrData[c.dataIndex];return ` $${fN(d.pnl)} · ${fPct(d.pnl/d.cost*100)}`}}}},
+        scales:{x:{grid:{display:false},ticks:{font:{size:10}}},
+          y:{grid:{color:'#1a1f2e'},ticks:{callback:v=>'$'+Math.round(v/1000)+'K',font:{size:10}}}}}
+    });
+  } else {
+    wrap.innerHTML=`<canvas id="cUnr" height="100"></canvas>
+      <div style="text-align:center;padding:28px 0;color:var(--tx3);font-size:13px">
+        Sin datos de precio para este filtro</div>`;
+  }
+}
+
+/* ══════════════════════════════════════════
+   AUM + P&L EVOLUTION
+   Data computed from real trade history
+   (Compras/Ventas sheets, all in USD equiv)
+══════════════════════════════════════════ */
+const AUM_DATA = {
+  labels: ["Sep 2025", "Oct 2025", "Nov 2025", "Dic 2025", "Ene 2026", "Feb 2026"],
+  aum:    [1211987, 1730815, 2952665, 3076459, 3825989, 4851975],
+  pnl:    [14520, 22882, 25121, 137810, 293227, 358616],
+  in:     [1197467, 963082, 1324896, 614013, 1194786, 1216642],
+  out:    [0, 452616, 105285, 602908, 600673, 256045],
+};
+
+function buildAumChart(){
+  dc('cAum');
+
+  // Update AUM badges with real values
+  const K = KPIS_DATA;
+  const navM = (K.nav_total/1e6).toFixed(2);
+  const pnlK = Math.round(K.total_pnl/1000);
+  const unrK = Math.round(K.unrealized/1000);
+  if(document.getElementById('badgeAum')) document.getElementById('badgeAum').textContent = `$${navM}M`;
+  if(document.getElementById('badgePnl')) document.getElementById('badgePnl').textContent = `+$${pnlK}K`;
+  if(document.getElementById('badgeUnr')) document.getElementById('badgeUnr').textContent = `${unrK>=0?'+':''}$${unrK}K`;
+
+  const labels = AUM_DATA.labels;
+  const aum    = AUM_DATA.aum;
+  const pnl    = AUM_DATA.pnl;
+
+  // Gradient for AUM area
+  const canvas = document.getElementById('cAum');
+  const ctx = canvas.getContext('2d');
+  const gradAum = ctx.createLinearGradient(0, 0, 0, 240);
+  gradAum.addColorStop(0,   'rgba(201,169,110,.25)');
+  gradAum.addColorStop(1,   'rgba(201,169,110,.01)');
+  const gradPnl = ctx.createLinearGradient(0, 0, 0, 240);
+  gradPnl.addColorStop(0,   'rgba(62,207,142,.18)');
+  gradPnl.addColorStop(1,   'rgba(62,207,142,.01)');
+
+  CHARTS['cAum'] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'AUM (costo neto)',
+          data: aum,
+          yAxisID: 'yAum',
+          borderColor: '#c9a96e',
+          backgroundColor: gradAum,
+          borderWidth: 2.5,
+          pointRadius: 5,
+          pointHoverRadius: 7,
+          pointBackgroundColor: '#c9a96e',
+          pointBorderColor: '#07080b',
+          pointBorderWidth: 2,
+          fill: true,
+          tension: 0.38,
+        },
+        {
+          label: 'P&L Acumulado',
+          data: pnl,
+          yAxisID: 'yPnl',
+          borderColor: '#3ecf8e',
+          backgroundColor: gradPnl,
+          borderWidth: 2,
+          borderDash: [5, 4],
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          pointBackgroundColor: '#3ecf8e',
+          pointBorderColor: '#07080b',
+          pointBorderWidth: 2,
+          fill: true,
+          tension: 0.38,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#12151e',
+          borderColor: '#1a1f2e',
+          borderWidth: 1,
+          titleColor: '#8a92a8',
+          bodyColor: '#ecedf2',
+          padding: 12,
+          callbacks: {
+            title: items => items[0].label,
+            label: item => {
+              const v = item.raw;
+              const sym = item.datasetIndex === 0 ? 'AUM  ' : 'P&L  ';
+              const sign = item.datasetIndex === 1 && v > 0 ? '+' : '';
+              return ` ${sym}$${Math.round(v).toLocaleString('en')}`;
+            },
+            afterBody: items => {
+              const i = items[0].dataIndex;
+              const net = AUM_DATA.in[i] - AUM_DATA.out[i];
+              return [
+                '',
+                ` ↑ Compras  $${Math.round(AUM_DATA.in[i]).toLocaleString('en')}`,
+                ` ↓ Ventas   $${Math.round(AUM_DATA.out[i]).toLocaleString('en')}`,
+                ` ≈ Flujo    ${net>=0?'+':''}$${Math.round(net).toLocaleString('en')}`,
+              ];
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { font: { size: 11 }, color: '#454d65' },
+          border: { color: '#1a1f2e' }
+        },
+        yAum: {
+          type: 'linear',
+          position: 'left',
+          grid: { color: '#1a1f2e' },
+          border: { dash: [3,3], color: 'transparent' },
+          ticks: {
+            callback: v => '$' + (v/1e6).toFixed(1) + 'M',
+            font: { size: 10 }, color: '#c9a96e',
+            maxTicksLimit: 5
+          }
+        },
+        yPnl: {
+          type: 'linear',
+          position: 'right',
+          grid: { display: false },
+          border: { color: 'transparent' },
+          ticks: {
+            callback: v => '+$' + Math.round(v/1000) + 'K',
+            font: { size: 10 }, color: '#3ecf8e',
+            maxTicksLimit: 5
+          }
+        }
+      }
+    }
+  });
+
+  // Monthly flow mini-table
+  const rows = AUM_DATA.labels.map((label, i) => {
+    const net = AUM_DATA.in[i] - AUM_DATA.out[i];
+    const netColor = net >= 0 ? 'var(--gold)' : 'var(--red)';
+    const pnlColor = AUM_DATA.pnl[i] > 0 ? 'var(--green)' : 'var(--tx3)';
+    return `<tr style="border-bottom:1px solid rgba(26,31,46,.4)">
+      <td style="padding:7px 10px;font-weight:600;color:var(--tx1)">${label}</td>
+      <td style="padding:7px 10px;text-align:right;font-family:'Geist Mono',monospace;color:var(--tx2)">$${Math.round(AUM_DATA.in[i]).toLocaleString('en')}</td>
+      <td style="padding:7px 10px;text-align:right;font-family:'Geist Mono',monospace;color:${AUM_DATA.out[i]>0?'var(--red)':'var(--tx3)'}">
+        ${AUM_DATA.out[i]>0?'-$'+Math.round(AUM_DATA.out[i]).toLocaleString('en'):'—'}
+      </td>
+      <td style="padding:7px 10px;text-align:right;font-family:'Geist Mono',monospace;color:${netColor};font-weight:600">
+        ${net>=0?'+':''}$${Math.round(net).toLocaleString('en')}
+      </td>
+      <td style="padding:7px 10px;text-align:right;font-family:'Geist Mono',monospace;color:var(--gold)">${'$'+(AUM_DATA.aum[i]/1e6).toFixed(2)}M</td>
+      <td style="padding:7px 10px;text-align:right;font-family:'Geist Mono',monospace;color:${pnlColor};font-weight:600">
+        +$${Math.round(AUM_DATA.pnl[i]).toLocaleString('en')}
+      </td>
+    </tr>`;
+  });
+  document.getElementById('aumFlowTable').innerHTML = rows.join('');
+}
+
+
+function renderPos(){
+  const q=(document.getElementById('srch')?.value||'').toUpperCase();
+  const P=pool().filter(p=>!q||p.t.includes(q));
+  const totalU=pool().reduce((s,p)=>s+toU(p),0);
+  const maxC=Math.max(...P.map(p=>toU(p)));
+  document.getElementById('subPos').textContent=`${P.length} instrumentos · ${CUR==='ALL'?'todos':CUR} · costo histórico WAC`;
+  document.getElementById('posBody').innerHTML=P.sort((a,b)=>b.c-a.c).map(p=>{
+    const sym=p.cu==='USD'?'$':'S/';
+    const ci=col(OPEN.indexOf(p));
+    const px=getPx(p), pnl=getPnL(p), val=getVal(p);
+    const pct=pnl!==null&&p.c>0?(pnl/p.c)*100:null;
+    const bw=Math.round(toU(p)/maxC*100);
+    const wgt=(toU(p)/totalU*100).toFixed(1);
+    const pxPrev=getPxPrev(p);
+    const chg1d=px!=null&&pxPrev!=null?(px-pxPrev)/pxPrev*100:null;
+    const pxCell=px!=null?`<div class="pc"><span class="pc-v" style="color:var(--tx1)">${sym}${fN2(px)}</span>${chg1d!=null?`<span class="pc-c" style="color:${cv(chg1d)}">${fPct(chg1d)}</span>`:''}</div>`:`<span style="color:var(--tx3)">—</span>`;
+    const valCell=val!=null?`<span style="color:var(--tx2)">${sym}${fN(val)}</span>`:'<span style="color:var(--tx3)">—</span>';
+    const pnlCell=pnl!=null?`<span style="color:${cv(pnl)};font-weight:600">${sym}${fN(pnl)}</span>`:'<span style="color:var(--tx3)">—</span>';
+    const pctCell=pct!=null?`<span style="color:${cv(pct)}">${fPct(pct)}</span>`:'<span style="color:var(--tx3)">—</span>';
+    return `<tr>
+      <td><div class="tc"><div class="ico" style="background:${alp(ci,.15)};color:${ci}">${p.t.slice(0,4)}</div>
+        <div><div class="tn">${p.t}</div><div class="ts">${p.cu==='PEN'?'BVL Perú':'NYSE/NASDAQ'}</div></div></div></td>
+      <td><span class="${p.cu==='USD'?'tag-u':'tag-p'}">${p.cu}</span></td>
+      <td class="r">${fN(p.q)}</td>
+      <td class="r">${sym}${fD(p.w)}</td>
+      <td class="r">${pxCell}</td>
+      <td class="r" style="font-weight:600">${sym}${fN(p.c)}</td>
+      <td class="r">${valCell}</td>
+      <td class="r">${pnlCell}</td>
+      <td class="r">${pctCell}</td>
+      <td class="r" style="color:${p.d>0?'var(--gold)':'var(--tx3)'}">${p.d>0?sym+fN(p.d):'—'}</td>
+      <td><div class="bw"><div class="bar" style="width:${bw}px;background:${p.cu==='USD'?'var(--gold)':'var(--teal)'}"></div>
+        <span style="font-family:'Geist Mono',monospace;font-size:10px;color:var(--tx3)">${wgt}%</span></div></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ══════════════════════════════════════════
+   CERRADAS
+══════════════════════════════════════════ */
+function buildCerradas(){
+  const P = CUR==='ALL' ? CLOSED : CLOSED.filter(p=>p.cu===CUR);
+  document.getElementById('subClosed').textContent=`${P.length} operaciones · P&L realizado`;
+
+  const sorted = [...P].sort((a,b)=>b.pnl-a.pnl);
+  dc('cClosed');
+  mk('cClosed',{type:'bar',
+    data:{
+      labels: sorted.map(p=>p.t),
+      datasets:[{
+        data: sorted.map(p=>p.pnl),
+        backgroundColor: sorted.map(p=>p.pnl>=0?'rgba(62,207,142,.8)':'rgba(241,107,107,.8)'),
+        borderRadius:6, borderSkipped:false
+      }]
+    },
+    options:{
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{
+        const p=sorted[c.dataIndex]; const sym=p.cu==='PEN'?'S/':'$';
+        return ` ${sym}${fN(Math.abs(p.pnl))}  (${p.pnl>=0?'+':''}${(p.pnl_pct*100).toFixed(1)}%)`;
+      }}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10}}},
+              y:{grid:{color:'#1a1f2e'},ticks:{callback:v=>'$'+Math.round(v/1000)+'K',font:{size:10}}}}
+    }
+  });
+
+  const rU  = CLOSED.filter(p=>p.cu==='USD').reduce((s,p)=>s+p.pnl,0);
+  const rP  = CLOSED.filter(p=>p.cu==='PEN').reduce((s,p)=>s+p.pnl,0);
+  const best = [...CLOSED].sort((a,b)=>b.pnl-a.pnl)[0];
+  const wins = CLOSED.filter(p=>p.pnl>0).length;
+  document.getElementById('closedBlocks').innerHTML=`
+    <div class="sb"><div class="sbl">Total USD</div><div class="sbv" style="color:var(--green)">${fU(rU)}</div><div class="sbs">${CLOSED.filter(p=>p.cu==='USD').length} posiciones</div></div>
+    <div class="sb"><div class="sbl">Total PEN</div><div class="sbv" style="color:var(--green)">${fP(rP)}</div><div class="sbs">${CLOSED.filter(p=>p.cu==='PEN').length} posición</div></div>
+    <div class="sb"><div class="sbl">Mejor op.</div><div class="sbv" style="color:var(--green)">${fU(best.pnl)}</div><div class="sbs">${best.t}</div></div>
+    <div class="sb"><div class="sbl">Win rate</div><div class="sbv" style="color:var(--green)">${wins}/${CLOSED.length}</div><div class="sbs">${Math.round(wins/CLOSED.length*100)}%</div></div>`;
+
+  if(!P.length){ document.getElementById('closedBody').innerHTML='<tr><td colspan="4" style="text-align:center;color:var(--tx3);padding:20px">Sin operaciones para este filtro</td></tr>'; return; }
+  const maxAbs = Math.max(...P.map(p=>Math.abs(p.pnl)));
+  document.getElementById('closedBody').innerHTML = sorted.map((p,i)=>{
+    const sym=p.cu==='PEN'?'S/':'$'; const ci=col(i);
+    const bw=Math.round(Math.abs(p.pnl)/maxAbs*180); const c=cv(p.pnl);
+    const pct=`${p.pnl_pct>=0?'+':''}${(p.pnl_pct*100).toFixed(1)}%`;
+    return `<tr>
+      <td><div class="tc">
+        <div class="ico" style="background:${alp(ci,.15)};color:${ci}">${p.t.slice(0,4)}</div>
+        <div><div class="tn">${p.t}</div><div class="ts">WAC ${sym}${fD(p.w,2)} → PV ${sym}${fD(p.pv,2)}</div></div>
+      </div></td>
+      <td><span class="${p.cu==='USD'?'tag-u':'tag-p'}">${p.cu}</span></td>
+      <td class="r" style="color:${c};font-weight:600">${sym}${fN(Math.abs(p.pnl))}</td>
+      <td><div class="bw"><div class="bar" style="width:${bw}px;background:${c}"></div>
+        <span style="font-family:'Geist Mono',monospace;font-size:10px;color:${c}">${pct}</span></div></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ══════════════════════════════════════════
+   DIVIDENDOS
+══════════════════════════════════════════ */
+function buildDivs(){
+  const divs=pool().filter(p=>p.d>0).map(p=>({t:p.t,cu:p.cu,a:p.d})).sort((a,b)=>b.a-a.a);
+  const total=divs.reduce((s,d)=>s+d.a,0);
+  const sym=CUR==='PEN'?'S/':'$';
+  document.getElementById('subDiv').textContent=`Histórico acumulado · ${sym}${fN(total)} ${CUR==='ALL'?'USD':CUR}`;
+  dc('cDiv'); dc('cDivD');
+  mk('cDiv',{type:'bar',
+    data:{labels:divs.map(d=>d.t),datasets:[{data:divs.map(d=>d.a),backgroundColor:divs.map((_,i)=>col(i)),borderRadius:6,borderSkipped:false}]},
+    options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${sym}${fN(c.raw)}`}}},
+      scales:{x:{grid:{display:false}},y:{grid:{color:'#1a1f2e'},ticks:{callback:v=>sym+fN(v)}}}}
+  });
+  mk('cDivD',{type:'doughnut',
+    data:{labels:divs.map(d=>d.t),datasets:[{data:divs.map(d=>d.a),backgroundColor:divs.map((_,i)=>col(i)),borderColor:'#07080b',borderWidth:2}]},
+    options:{cutout:'60%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fPct(c.raw/total*100)}`}}}}
+  });
+  document.getElementById('lDiv').innerHTML=divs.map((d,i)=>`
+    <div class="li"><div class="ld" style="background:${col(i)}"></div>
+    <div class="ln">${d.t}</div><div class="lv">${sym}${fN(d.a)}</div>
+    <div class="lp">${(d.a/total*100).toFixed(1)}%</div></div>`).join('');
+  const maxD=Math.max(...divs.map(d=>d.a));
+  document.getElementById('divBody').innerHTML=divs.map((d,i)=>{
+    const bw=Math.round(d.a/maxD*180);
+    return `<tr>
+      <td><div class="tc"><div class="ico" style="background:${alp(col(i),.15)};color:${col(i)}">${d.t.slice(0,4)}</div><div class="tn">${d.t}</div></div></td>
+      <td><span class="tag-u">${d.cu}</span></td>
+      <td class="r" style="color:var(--gold);font-weight:600">${sym}${fN(d.a)}</td>
+      <td><div class="bw"><div class="bar" style="width:${bw}px;background:var(--gold)"></div>
+        <span style="font-family:'Geist Mono',monospace;font-size:10px;color:var(--tx3)">${(d.a/total*100).toFixed(1)}%</span></div></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ══════════════════════════════════════════
+   TABS
+══════════════════════════════════════════ */
+const builtTabs={};
+function goTab(name,btn){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  document.querySelectorAll('.ntab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('tab-'+name).classList.add('on');
+  btn.classList.add('on');
+  if(!builtTabs[name]||name==='resumen'){
+    builtTabs[name]=true;
+    if(name==='resumen')    buildResumen();
+    if(name==='posiciones') renderPos();
+    if(name==='cerradas')   buildCerradas();
+    if(name==='dividendos') buildDivs();
+    if(name==='metricas')   buildMetricas();
+  }
+}
+
+/* ══════════════════════════════════════════
+   MÉTRICAS CFA
+   Datos reales: precios de cierre de mes
+   ACWI y EPU de stockanalysis.com
+   Retornos portafolio via Modified Dietz
+══════════════════════════════════════════ */
+/* ─────────────────────────────────────────────────────────────────
+   CFA DATA — Calculado con precios de mercado reales (hoja DATA)
+   Metodología: Modified Dietz mensual sobre NAV mark-to-market
+   Portafolio total valorizado posición × precio cierre de mes
+   Rf = 5.15% anual / 12 = 0.43% mensual (Fed Funds)
+   Benchmarks: ACWI (USD), EPU (PEN) — precios reales cierre mes
+───────────────────────────────────────────────────────────────── */
+const CFA = {
+  rf_m: 0.0043,
+  months:    ["Oct 2025", "Nov 2025", "Dic 2025", "Ene 2026", "Feb 2026"],
+  port_usd:  [0.0057, 0.00096, 0.03809, 0.04607, 0.01518],
+  acwi:      [0.1091, 0.00042, -0.00226, 0.01481, 0.01927],
+  port_pen:  [0, 0.05766, 0.17696, 0.12657, 0.00203],
+  epu:       [0.07102, 0.11649, 0.16132, 0.19696, 0.00081],
+  months_nav:["Sep 2025", "Oct 2025", "Nov 2025", "Dic 2025", "Ene 2026", "Feb 2026"],
+  nav_total: [1211987, 1730815, 2952665, 3076459, 3825989, 4851975],
+  nav_usd:   [1211987, 1501826, 2630703, 2720169, 3331423, 4206789],
+  nav_pen:   [0, 851839, 1197697, 1325400, 1839785, 2400091],
+  metrics_usd: {"hpr_p": 0.1098, "hpr_b": 0.1451, "ann_p": 0.2839, "ann_b": 0.3843, "vol_p": 0.0691, "vol_b": 0.1597, "sharpe_p": 2.936, "sharpe_b": 1.801, "sortino": 39.2, "calmar": null, "mdd_p": 0.0, "mdd_b": -0.0023, "beta": -0.1747, "alpha": 0.2531, "ir": -0.428, "te": 0.198, "treynor": -1.161},
+  metrics_pen: {"hpr_p": 0.4052, "hpr_b": 0.6635, "ann_p": 1.2625, "ann_b": 2.3921, "vol_p": 0.2699, "vol_b": 0.2665, "sharpe_p": 3.039, "sortino": 108.9, "mdd_p": 0.0, "mdd_b": 0.0, "beta": 0.8653, "alpha": -0.2703, "ir": -3.041, "te": 0.1447, "treynor": 0.948},
+};
+
+let MCUR = 'usd'; // current metrics view
+
+function cfaMean(arr) { return arr.reduce((s,v)=>s+v,0)/arr.length; }
+function cfaStd(arr) {
+  const mu = cfaMean(arr);
+  const v = arr.reduce((s,r)=>s+(r-mu)**2,0)/(arr.length-1);
+  return Math.sqrt(v);
+}
+function cfaSharpe(ret, rf) {
+  const excess = ret.map(r=>r-rf);
+  const mu = cfaMean(excess);
+  const sd = cfaStd(ret);
+  return sd===0 ? NaN : (mu/sd)*Math.sqrt(12);
+}
+function cfaSortino(ret, rf) {
+  const mu = cfaMean(ret);
+  const down = ret.map(r=>Math.min(r-rf,0));
+  const dsd = Math.sqrt(down.reduce((s,v)=>s+v**2,0)/down.length) * Math.sqrt(12);
+  return dsd===0 ? NaN : ((mu-rf)*12)/dsd;
+}
+function cfaMaxDD(ret) {
+  let nav=1, peak=1, mdd=0;
+  for(const r of ret){ nav*=(1+r); peak=Math.max(peak,nav); mdd=Math.min(mdd,(nav-peak)/peak); }
+  return mdd;
+}
+function cfaBetaAlpha(p, b, rf) {
+  const mp=cfaMean(p), mb=cfaMean(b);
+  const cov=p.reduce((s,v,i)=>s+(v-mp)*(b[i]-mb),0)/(p.length-1);
+  const varb=b.reduce((s,v)=>s+(v-mb)**2,0)/(b.length-1);
+  const beta=varb>0?cov/varb:0;
+  const alpha=(mp-rf-beta*(mb-rf))*12;
+  return {beta, alpha};
+}
+function cfaIR(p, b) {
+  const active=p.map((v,i)=>v-b[i]);
+  const mu=cfaMean(active), sd=cfaStd(active);
+  return sd===0 ? NaN : (mu/sd)*Math.sqrt(12);
+}
+function cfaTE(p, b) { return cfaStd(p.map((v,i)=>v-b[i]))*Math.sqrt(12); }
+function cfaTreynor(p, beta, rf) {
+  const mu=cfaMean(p);
+  return beta===0 ? NaN : (mu*12-rf*12)/beta;
+}
+function cfaHPR(ret) {
+  const cum=ret.reduce((acc,r)=>acc*(1+r),1);
+  return { hpr: cum-1, ann: Math.pow(cum, 12/ret.length)-1 };
+}
+function cfaCalmar(ret) {
+  const {ann} = cfaHPR(ret);
+  const mdd = cfaMaxDD(ret);
+  return mdd===0 ? NaN : ann/Math.abs(mdd);
+}
+
+function buildMetricas() {
+  const d = CFA;
+  renderMetrics(MCUR);
+}
+
+function switchMetrics(mode, btn) {
+  MCUR = mode;
+  document.querySelectorAll('#tab-metricas .ntab').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  renderMetrics(mode);
+}
+
+function renderMetrics(mode) {
+  const d = CFA;
+  const isUSD = mode === 'usd';
+  const portRet   = isUSD ? d.port_usd : d.port_pen;
+  const benchRet  = isUSD ? d.acwi     : d.epu;
+  const benchName = isUSD ? 'ACWI'     : 'EPU';
+  const benchFull = isUSD
+    ? 'iShares MSCI ACWI ETF · Desarrollados + Emergentes globales'
+    : 'iShares MSCI Peru ETF · Proxy Bolsa de Valores de Lima';
+  const M = isUSD ? d.metrics_usd : d.metrics_pen;
+
+  document.getElementById('mSubtitle').textContent = benchFull;
+  document.getElementById('mChartTitle1').textContent = `Retornos Mensuales: Portafolio vs ${benchName}`;
+  document.getElementById('mChartTitle2').textContent = `Crecimiento Base 100 vs ${benchName}`;
+  document.getElementById('mBench1').textContent = `vs ${benchName} · Modified Dietz sobre NAV mark-to-market`;
+  document.getElementById('mBench2').textContent = `Jensen Alpha · IR · TE vs ${benchName}`;
+  document.getElementById('mScatterSub').textContent = `Retorno portafolio vs ${benchName} cada mes · Oct 2025 – Feb 2026`;
+
+  const fPct = (v,sign=false) => v===null||v===undefined?'N/A':(sign&&v>=0?'+':'')+(v*100).toFixed(2)+'%';
+  const fNum = (v,dec=3) => v===null||v===undefined?'N/A':isNaN(v)?'N/A':(v>0?'+':'')+v.toFixed(dec);
+  const fAbs = (v,dec=2) => v===null||v===undefined?'N/A':isNaN(v)?'N/A':v.toFixed(dec);
+
+  // ── KPIs ──────────────────────────────────────────────────────
+  const kpiDefs = [
+    { label:'Retorno HPR',     val:M.hpr_p, bench:M.hpr_b,   fmt:'pct',
+      better: M.hpr_p >= M.hpr_b },
+    { label:'Ret. Anualizado', val:M.ann_p, bench:M.ann_b,   fmt:'pct',
+      better: M.ann_p >= M.ann_b },
+    { label:'Sharpe Ratio',    val:M.sharpe_p, bench: isUSD?M.sharpe_b:null, fmt:'num',
+      better: M.sharpe_p >= (isUSD?M.sharpe_b:1) },
+    { label:'Alpha Jensen',    val:M.alpha, bench:null, fmt:'pct',
+      better: M.alpha >= 0 },
+  ];
+  document.getElementById('mKpis').innerHTML = kpiDefs.map(k=>{
+    const c = k.better ? 'var(--green)' : 'var(--red)';
+    const valStr = k.fmt==='pct' ? fPct(k.val,true) : fNum(k.val,3);
+    const benchStr = k.bench!=null ? `Benchmark: ${fPct(k.bench)}` : 'CAPM-adjusted anual';
+    const pill = k.better
+      ? `<span class="pill pg">${k.fmt==='pct'?'▲ Supera benchmark':'▲ Positivo'}</span>`
+      : `<span class="pill pr">${k.fmt==='pct'?'▼ Bajo benchmark':'▼ Negativo'}</span>`;
+    return `<div class="kpi" style="--kc:${c}">
+      <div class="kl">${k.label}</div>
+      <div class="kv" style="color:${c};font-size:26px">${valStr}</div>
+      <div class="ks">${benchStr}</div>
+      <div class="ktags">${pill}</div>
+    </div>`;
+  }).join('');
+
+  // ── Tabla retorno y riesgo ─────────────────────────────────────
+  const retRows = [
+    ['Retorno HPR (período)',     M.hpr_p,    M.hpr_b,    'pct', false],
+    ['Retorno Anualizado',        M.ann_p,    M.ann_b,    'pct', false],
+    ['Volatilidad (anualizada)',  M.vol_p,    M.vol_b,    'pct', true],   // lower=better
+    ['Sharpe Ratio (anualiz.)',   M.sharpe_p, isUSD?M.sharpe_b:null, 'num', false],
+    ['Sortino Ratio',             M.sortino,  null,       'num', false],
+    ['Max Drawdown',              M.mdd_p,    M.mdd_b,    'pct', true],   // less negative=better
+    ['Calmar Ratio',              M.calmar,   null,       'num', false],
+  ];
+  document.getElementById('mReturnTable').innerHTML = retRows.map(([label,vp,vb,fmt,lowerBetter])=>{
+    const fv = (v,sign=false) => {
+      if(v===null||v===undefined) return '—';
+      return fmt==='pct' ? fPct(v,sign) : fNum(v);
+    };
+    const delta = vb!=null ? vp-vb : null;
+    // Color lógica: para drawdown y volatilidad, menor es mejor
+    const portGood = vb!=null ? (lowerBetter ? vp<=vb : vp>=vb) : (vp>=0);
+    const pc = portGood ? 'var(--green)' : 'var(--red)';
+    const dc = delta!=null ? ((lowerBetter?delta<=0:delta>=0)?'var(--green)':'var(--red)') : 'var(--tx3)';
+    return `<tr>
+      <td style="font-size:12px;color:var(--tx2)">${label}</td>
+      <td class="r" style="color:${pc};font-weight:600">${fv(vp)}</td>
+      <td class="r" style="color:var(--tx3)">${fv(vb)}</td>
+      <td class="r" style="color:${dc}">${delta!=null?fv(delta,true):'—'}</td>
+    </tr>`;
+  }).join('');
+
+  // ── Tabla riesgo ajustado ─────────────────────────────────────
+  const riskRows = [
+    ['Beta (β)',                M.beta,
+      M.beta!==null&&!isNaN(M.beta) ? (Math.abs(M.beta)<1
+        ? `Sensibilidad ${M.beta<0?'inversa ':''}menor al benchmark`
+        : 'Mayor riesgo sistemático que el benchmark') : '—'],
+    ['Alpha Jensen (anual)',    M.alpha,
+      M.alpha>=0 ? '▲ Retorno en exceso del CAPM · gestión activa añade valor'
+                 : '▼ Retorno por debajo del CAPM · benchmark difícil de superar'],
+    ['Information Ratio',      M.ir,
+      Math.abs(M.ir)>0.5
+        ? (M.ir>0?'▲ Retorno activo consistente':'▼ Retorno activo negativo consistente')
+        : 'IR débil · retorno activo no justifica tracking error'],
+    ['Tracking Error (anual)', M.te,
+      M.te>0.15 ? 'Alta desviación vs benchmark · gestión muy activa'
+                : 'Moderada desviación vs benchmark'],
+    ['Treynor Ratio',          M.treynor,
+      M.treynor!==null&&!isNaN(M.treynor)
+        ? (M.treynor>0?'Retorno positivo por unidad de riesgo sistemático':'Retorno negativo por beta')
+        : 'N/A (beta ≈ 0)'],
+  ];
+  document.getElementById('mRiskTable').innerHTML = riskRows.map(([label,val,interp])=>{
+    const c = label.includes('Alpha')||label.includes('IR')
+      ? (val>0?'var(--green)':'var(--red)') : 'var(--tx1)';
+    const disp = (v)=>v===null||v===undefined?'N/A':isNaN(v)?'N/A':
+      (label.includes('Error')||label.includes('Tracking') ? fPct(v) :
+       label.includes('Alpha') ? fPct(v,true) : fNum(v,3));
+    return `<tr>
+      <td style="font-size:12px;color:var(--tx2)">${label}</td>
+      <td class="r" style="color:${c};font-weight:600">${disp(val)}</td>
+      <td class="r" style="font-size:11px;color:var(--tx3);white-space:normal;line-height:1.35">${interp}</td>
+    </tr>`;
+  }).join('');
+
+  // ── Gráfico 1: Barras retornos mensuales ──────────────────────
+  dc('cMReturns');
+  CHARTS['cMReturns'] = new Chart(document.getElementById('cMReturns'), {
+    type:'bar',
+    data:{
+      labels: d.months,
+      datasets:[
+        { label:'Portafolio', data:portRet.map(v=>+(v*100).toFixed(3)),
+          backgroundColor:portRet.map(v=>v>=0?'rgba(62,207,142,.85)':'rgba(241,107,107,.85)'),
+          borderRadius:5, borderSkipped:false, order:1 },
+        { label:benchName, data:benchRet.map(v=>+(v*100).toFixed(3)),
+          backgroundColor:'rgba(91,138,238,.4)', borderColor:'#5b8aee',
+          borderWidth:1.5, borderRadius:5, borderSkipped:false, order:2 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:true,labels:{color:'#8a92a8',font:{size:11}}},
+        tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.raw>0?'+':''}${c.raw}%`}}
+      },
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:10}}},
+        y:{grid:{color:'#1a1f2e'},
+           ticks:{callback:v=>v+'%',font:{size:10}},
+           title:{display:true,text:'Retorno mensual (%)',color:'#454d65',font:{size:10}}}
+      }
+    }
+  });
+
+  // ── Gráfico 2: Curva NAV portafolio + base-100 benchmark ──────
+  // Usamos el NAV real del portafolio (ya en USD) indexado a 100
+  const nav_idx = d.nav_total.map(v => +(v/d.nav_total[0]*100).toFixed(2));
+  // Benchmark base-100 desde inicio
+  const px_all  = isUSD ? d.acwi_px : d.epu_px;
+  const bench_idx = px_all.map(v => +(v/px_all[0]*100).toFixed(2));
+  // Risk-free base-100
+  const rf_idx = [100];
+  d.months_nav.forEach(()=>rf_idx.push(+(rf_idx.at(-1)*(1+d.rf_m)).toFixed(2)));
+
+  const ctx2 = document.getElementById('cMCumul').getContext('2d');
+  const gp = ctx2.createLinearGradient(0,0,0,220);
+  gp.addColorStop(0,'rgba(62,207,142,.25)'); gp.addColorStop(1,'rgba(62,207,142,.02)');
+  const gb = ctx2.createLinearGradient(0,0,0,220);
+  gb.addColorStop(0,'rgba(91,138,238,.2)'); gb.addColorStop(1,'rgba(91,138,238,.02)');
+
+  dc('cMCumul');
+  CHARTS['cMCumul'] = new Chart(ctx2,{
+    type:'line',
+    data:{
+      labels: d.months_nav,
+      datasets:[
+        { label:'Portafolio (NAV indexado)',
+          data:nav_idx, borderColor:'#3ecf8e', backgroundColor:gp,
+          borderWidth:2.5, pointRadius:4, pointBackgroundColor:'#3ecf8e',
+          pointBorderColor:'#07080b', pointBorderWidth:2, fill:true, tension:.35 },
+        { label:benchName,
+          data:bench_idx, borderColor:'#5b8aee', backgroundColor:gb,
+          borderWidth:2, borderDash:[5,4], pointRadius:3, pointBackgroundColor:'#5b8aee',
+          pointBorderColor:'#07080b', pointBorderWidth:1.5, fill:true, tension:.35 },
+        { label:'Tasa libre riesgo',
+          data:rf_idx, borderColor:'rgba(139,148,173,.4)',
+          borderWidth:1, borderDash:[3,5], pointRadius:0, fill:false }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:true,labels:{color:'#8a92a8',font:{size:11}}},
+        tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.raw}`}}
+      },
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:10}}},
+        y:{grid:{color:'#1a1f2e'},
+           ticks:{callback:v=>v.toFixed(0),font:{size:10}},
+           title:{display:true,text:'Base 100 (inicio Sep 2025)',color:'#454d65',font:{size:10}}}
+      }
+    }
+  });
+
+  // ── Gráfico 3: Scatter portafolio vs benchmark ────────────────
+  const scatterPts = portRet.map((v,i)=>({
+    x:+(benchRet[i]*100).toFixed(3), y:+(v*100).toFixed(3), m:d.months[i]
+  }));
+  const xs=benchRet, ys=portRet;
+  const xm=xs.reduce((s,x)=>s+x,0)/xs.length;
+  const ym=ys.reduce((s,y)=>s+y,0)/ys.length;
+  const b_reg=xs.reduce((s,x,i)=>s+(x-xm)*(ys[i]-ym),0)/xs.reduce((s,x)=>s+(x-xm)**2,0);
+  const a_reg=ym-b_reg*xm;
+  const xMin=Math.min(...xs)*100-2, xMax=Math.max(...xs)*100+2;
+  const regLine=[{x:xMin,y:+(a_reg*100+b_reg*xMin).toFixed(3)},{x:xMax,y:+(a_reg*100+b_reg*xMax).toFixed(3)}];
+
+  dc('cMScatter');
+  CHARTS['cMScatter'] = new Chart(document.getElementById('cMScatter'),{
+    type:'scatter',
+    data:{datasets:[
+      { label:'Meses', data:scatterPts,
+        backgroundColor:scatterPts.map(p=>p.y>=0?'rgba(62,207,142,.85)':'rgba(241,107,107,.85)'),
+        borderColor:'#07080b', borderWidth:1.5, pointRadius:8, pointHoverRadius:10 },
+      { label:'Regresión', data:regLine, type:'line',
+        borderColor:'rgba(201,169,110,.5)', borderWidth:1.5, borderDash:[4,4],
+        pointRadius:0, fill:false }
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>{
+          const p=ctx.raw;
+          return p.m?` ${p.m}  Port:${p.y>0?'+':''}${p.y}%  ${benchName}:${p.x>0?'+':''}${p.x}%`:'';
+        }}}
+      },
+      scales:{
+        x:{grid:{color:'#1a1f2e'},
+           title:{display:true,text:`${benchName} retorno mensual (%)`,color:'#454d65',font:{size:10}},
+           ticks:{callback:v=>v+'%',font:{size:10}}},
+        y:{grid:{color:'#1a1f2e'},
+           title:{display:true,text:'Portafolio retorno mensual (%)',color:'#454d65',font:{size:10}},
+           ticks:{callback:v=>v+'%',font:{size:10}}}
+      }
+    }
+  });
+}
+
+Chart.defaults.color='#454d65';
+Chart.defaults.font.family='Geist';
+Chart.defaults.borderColor='#1a1f2e';
+
+window.addEventListener('DOMContentLoaded', () => {
+  loaded = true;
+  buildKPIs();
+  buildResumen();
+  builtTabs['resumen'] = true;
+});
+
+</script>
+</body>
+</html>
